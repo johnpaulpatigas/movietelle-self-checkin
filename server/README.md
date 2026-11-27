@@ -15,4 +15,4 @@ Copy `.env.example` to `.env` and adjust as needed.
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `PORT` | `3000` | Port the HTTP server listens on |
+| `PORT` | `3001` | Port the HTTP server listens on (3000 is used by the client) |

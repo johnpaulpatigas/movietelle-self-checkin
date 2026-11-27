@@ -1,6 +1,7 @@
 {
-  "name": "movietelle-self-checkin-server",
+  "name": "@movietelle/server",
   "version": "0.1.0",
+  "private": true,
   "description": "Express + TypeScript API for Movietelle self check-in",
   "homepage": "https://github.com/johnpaulpatigas/movietelle-self-checkin#readme",
   "bugs": {
