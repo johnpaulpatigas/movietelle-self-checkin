@@ -56,6 +56,7 @@ const statusTones: Record<string, BadgeTone> = {
   refunded: "neutral",
   confirmed: "success",
   completed: "neutral",
+  in_progress_task: "info",
   ready: "success",
   occupied: "info",
   cleaning: "warning",

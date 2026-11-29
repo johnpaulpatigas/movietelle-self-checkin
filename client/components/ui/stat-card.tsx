@@ -1,0 +1,84 @@
+import type { LucideIcon } from "lucide-react";
+import { cn } from "@/lib/cn";
+
+type StatTone =
+  | "neutral"
+  | "primary"
+  | "success"
+  | "warning"
+  | "danger"
+  | "info";
+
+const toneStyles: Record<StatTone, string> = {
+  neutral: "bg-canvas text-muted",
+  primary: "bg-primary/8 text-primary",
+  success: "bg-success/10 text-success",
+  warning: "bg-warning/12 text-warning",
+  danger: "bg-danger/10 text-danger",
+  info: "bg-info/10 text-info",
+};
+
+const base =
+  "flex w-full flex-col rounded-card border border-line bg-surface p-4 text-left shadow-subtle";
+
+export function StatCard({
+  label,
+  value,
+  hint,
+  icon: Icon,
+  tone = "neutral",
+  onClick,
+  selected,
+  className,
+}: {
+  label: string;
+  value: string | number;
+  hint?: string;
+  icon?: LucideIcon;
+  tone?: StatTone;
+  onClick?: () => void;
+  selected?: boolean;
+  className?: string;
+}) {
+  const content = (
+    <>
+      <div className="flex items-start justify-between gap-2">
+        <span className="text-[11px] font-medium text-muted">{label}</span>
+        {Icon ? (
+          <span
+            className={cn(
+              "flex size-7 shrink-0 items-center justify-center rounded-control",
+              toneStyles[tone],
+            )}
+          >
+            <Icon className="size-3.5" aria-hidden />
+          </span>
+        ) : null}
+      </div>
+      <p className="mt-3 text-2xl font-semibold tracking-[-0.02em] text-ink">
+        {value}
+      </p>
+      {hint ? <p className="mt-1 text-[11px] text-muted">{hint}</p> : null}
+    </>
+  );
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        aria-pressed={selected}
+        className={cn(
+          base,
+          "transition-colors hover:border-secondary/50",
+          selected && "border-primary bg-primary/5",
+          className,
+        )}
+      >
+        {content}
+      </button>
+    );
+  }
+
+  return <div className={cn(base, className)}>{content}</div>;
+}

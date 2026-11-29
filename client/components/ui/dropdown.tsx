@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
@@ -31,12 +31,21 @@ export function DropdownMenu({
   align?: "left" | "right";
 }) {
   const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
+  const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const menuId = useId();
+
+  const focusTrigger = useCallback(() => {
+    containerRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+  }, []);
 
   useEffect(() => {
     if (!open) {
       return;
     }
+    itemRefs.current.find((element) => element && !element.disabled)?.focus();
+
     const onPointerDown = (event: MouseEvent) => {
       if (!containerRef.current?.contains(event.target as Node)) {
         setOpen(false);
@@ -45,6 +54,7 @@ export function DropdownMenu({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setOpen(false);
+        focusTrigger();
       }
     };
     document.addEventListener("mousedown", onPointerDown);
@@ -53,7 +63,38 @@ export function DropdownMenu({
       document.removeEventListener("mousedown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [open]);
+  }, [open, focusTrigger]);
+
+  const move = (start: number, delta: number) => {
+    if (items.length === 0) {
+      return;
+    }
+    let next = start;
+    for (let step = 0; step < items.length; step += 1) {
+      next = (next + delta + items.length) % items.length;
+      if (!items[next].disabled) {
+        break;
+      }
+    }
+    setActiveIndex(next);
+    itemRefs.current[next]?.focus();
+  };
+
+  const onItemKeyDown = (event: React.KeyboardEvent, index: number) => {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      move(index, 1);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      move(index, -1);
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      move(0, 1);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      move(items.length - 1, -1);
+    }
+  };
 
   return (
     <div className="relative" ref={containerRef}>
@@ -63,7 +104,16 @@ export function DropdownMenu({
         aria-label={ariaLabel}
         aria-haspopup="menu"
         aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
+        aria-controls={open ? menuId : undefined}
+        onClick={() => {
+          setActiveIndex(
+            Math.max(
+              0,
+              items.findIndex((item) => !item.disabled),
+            ),
+          );
+          setOpen((current) => !current);
+        }}
       >
         {icon}
         {label}
@@ -73,24 +123,32 @@ export function DropdownMenu({
       </Button>
       {open ? (
         <div
+          id={menuId}
           role="menu"
+          aria-orientation="vertical"
           className={cn(
-            "absolute top-full z-40 mt-1.5 min-w-[180px] overflow-hidden rounded-control border border-line bg-surface p-1 shadow-[var(--m-shadow-raised)]",
+            "absolute top-full z-40 mt-1.5 min-w-[180px] overflow-hidden rounded-control border border-line bg-surface p-1 shadow-raised",
             align === "right" ? "right-0" : "left-0",
           )}
         >
-          {items.map((item) => (
+          {items.map((item, index) => (
             <button
               key={item.label}
+              ref={(element) => {
+                itemRefs.current[index] = element;
+              }}
               type="button"
               role="menuitem"
+              tabIndex={index === activeIndex ? 0 : -1}
               disabled={item.disabled}
               onClick={() => {
                 item.onSelect();
                 setOpen(false);
+                focusTrigger();
               }}
+              onKeyDown={(event) => onItemKeyDown(event, index)}
               className={cn(
-                "flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs transition-colors",
+                "flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/45",
                 "hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-40",
                 item.tone === "danger" ? "text-danger" : "text-ink",
               )}

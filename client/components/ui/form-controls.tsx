@@ -79,9 +79,16 @@ export function Switch({
         ) : null}
       </span>
       <span className="relative inline-flex shrink-0">
-        <input id={id} type="checkbox" className="peer sr-only" {...props} />
-        <span className="h-5 w-9 rounded-full bg-line transition-colors peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-secondary/40 peer-focus-visible:ring-offset-2" />
-        <span className="absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4" />
+        <input
+          id={id}
+          type="checkbox"
+          role="switch"
+          aria-checked={props.checked ?? false}
+          className="peer sr-only disabled:cursor-not-allowed"
+          {...props}
+        />
+        <span className="h-5 w-9 rounded-full bg-line transition-colors peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-secondary/40 peer-focus-visible:ring-offset-2 peer-disabled:opacity-50" />
+        <span className="absolute top-0.5 left-0.5 size-4 rounded-full bg-surface shadow-subtle transition-transform peer-checked:translate-x-4 peer-disabled:opacity-50" />
       </span>
     </label>
   );

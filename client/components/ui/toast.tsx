@@ -67,12 +67,13 @@ function ToastRow({
   }, [item.id, onDismiss]);
 
   const Icon = toneIcons[item.tone];
+  const assertive = item.tone === "error" || item.tone === "warning";
 
   return (
     <output
-      aria-live="polite"
+      aria-live={assertive ? "assertive" : "polite"}
       className={cn(
-        "pointer-events-auto flex w-full items-start gap-3 rounded-[10px] border p-3.5 shadow-[var(--m-shadow-raised)]",
+        "pointer-events-auto flex w-full items-start gap-3 rounded-card border p-3.5 shadow-raised",
         toneStyles[item.tone],
       )}
     >

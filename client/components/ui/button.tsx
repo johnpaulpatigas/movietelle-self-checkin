@@ -34,6 +34,21 @@ const sizes: Record<ButtonSize, string> = {
   icon: "size-9 justify-center",
 };
 
+const base =
+  "inline-flex shrink-0 items-center justify-center rounded-control font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/45 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
+
+export function buttonStyles({
+  variant = "secondary",
+  size = "md",
+  className,
+}: {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  className?: string;
+} = {}) {
+  return cn(base, variants[variant], sizes[size], className);
+}
+
 export function Button({
   variant = "secondary",
   size = "md",
@@ -49,12 +64,9 @@ export function Button({
     <button
       type={type}
       disabled={disabled || loading}
+      aria-busy={loading || undefined}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-control font-medium whitespace-nowrap transition-colors",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/45 focus-visible:ring-offset-2",
-        "disabled:cursor-not-allowed disabled:opacity-50",
-        variants[variant],
-        sizes[size],
+        buttonStyles({ variant, size }),
         fullWidth && "w-full",
         className,
       )}

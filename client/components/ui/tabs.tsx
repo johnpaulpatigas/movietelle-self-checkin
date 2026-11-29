@@ -1,3 +1,6 @@
+"use client";
+
+import { useRef } from "react";
 import { cn } from "@/lib/cn";
 
 export interface TabItem {
@@ -11,28 +14,60 @@ export function Tabs({
   value,
   onChange,
   className,
+  label,
 }: {
   items: TabItem[];
   value: string;
   onChange: (value: string) => void;
   className?: string;
+  label?: string;
 }) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const move = (from: number, to: number) => {
+    const next = (to + items.length) % items.length;
+    onChange(items[next].value);
+    refs.current[next]?.focus();
+  };
+
+  const onKeyDown = (event: React.KeyboardEvent, index: number) => {
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      move(index, index + 1);
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      move(index, index - 1);
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      move(index, 0);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      move(index, items.length - 1);
+    }
+  };
+
   return (
     <div
       role="tablist"
+      aria-label={label}
       className={cn("flex items-center gap-1 border-b border-line", className)}
     >
-      {items.map((item) => {
+      {items.map((item, index) => {
         const active = item.value === value;
         return (
           <button
             key={item.value}
+            ref={(element) => {
+              refs.current[index] = element;
+            }}
             type="button"
             role="tab"
             aria-selected={active}
+            tabIndex={active ? 0 : -1}
             onClick={() => onChange(item.value)}
+            onKeyDown={(event) => onKeyDown(event, index)}
             className={cn(
-              "-mb-px border-b-2 px-3 py-2 text-xs font-medium transition-colors",
+              "-mb-px border-b-2 px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/45",
               active
                 ? "border-primary text-primary"
                 : "border-transparent text-muted hover:text-ink",

@@ -94,7 +94,7 @@ export function SearchInput({
         className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted"
         aria-hidden
       />
-      <Input className="pl-9" {...props} />
+      <Input type="search" className="pl-9" aria-label="Search" {...props} />
     </div>
   );
 }

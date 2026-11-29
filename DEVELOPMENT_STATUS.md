@@ -110,6 +110,24 @@ Verification: build, typecheck, lint, and format pass. All six guest routes
 returned HTTP 200; rendered HTML has exactly one header, one main, and one
 footer per route, with no dead booking link.
 
+## Milestone 3 — shared component standardization (complete)
+
+- Added a shared `useOverlayFocus` hook used by `Dialog` and `Drawer`: focus
+  moves into the panel, Tab is trapped, Escape closes, body scroll is locked,
+  and focus returns to the trigger. `Drawer` now wires `aria-describedby`.
+- Added arrow/Home/End navigation and roving tabindex to `Tabs` and
+  `DropdownMenu`, with menu id/expanded/controls linkage.
+- Fixed `Switch` (`role="switch"` + `aria-checked` + disabled styling),
+  `SearchInput` (`type="search"`, default label), `Button` (`aria-busy`,
+  shared `buttonStyles` for link buttons), assertive error/warning toasts,
+  `StatusBadge` tone coverage, file-dropzone descriptions/alert, and tooltip
+  visibility semantics.
+- Added reusable `StatCard` and `PageSkeleton` primitives to replace the
+  hand-rolled variants during feature refinement.
+
+Verification: format, typecheck, lint, and production build pass. No lint
+suppressions were added.
+
 ## Planned milestones
 
 1. `refactor(layout): modularize admin application shell` — split the shell

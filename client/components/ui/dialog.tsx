@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useId, useRef } from "react";
 import { X } from "lucide-react";
+import { useOverlayFocus } from "@/components/ui/overlay-focus";
 import { cn } from "@/lib/cn";
 
 export function Dialog({
@@ -23,26 +24,9 @@ export function Dialog({
 }) {
   const titleId = useId();
   const descriptionId = useId();
+  const panelRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    closeRef.current?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open, onClose]);
+  useOverlayFocus(open, onClose, panelRef, closeRef);
 
   if (!open) {
     return null;
@@ -58,17 +42,20 @@ export function Dialog({
     <div className="fixed inset-0 z-60 flex items-center justify-center p-4">
       <button
         type="button"
+        tabIndex={-1}
         aria-label="Close dialog"
         onClick={onClose}
         className="absolute inset-0 cursor-default bg-ink/35 backdrop-blur-[2px]"
       />
       <dialog
+        ref={panelRef}
         open
+        tabIndex={-1}
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         className={cn(
-          "relative m-0 flex max-h-[92vh] w-full flex-col overflow-hidden rounded-card border border-line bg-surface shadow-[var(--m-shadow-raised)]",
+          "relative m-0 flex max-h-[92vh] w-full flex-col overflow-hidden rounded-card border border-line bg-surface shadow-raised",
           widths[size],
         )}
       >

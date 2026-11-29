@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useId, useRef } from "react";
 import { X } from "lucide-react";
+import { useOverlayFocus } from "@/components/ui/overlay-focus";
 import { cn } from "@/lib/cn";
 
 export function Drawer({
@@ -20,26 +21,10 @@ export function Drawer({
   footer?: React.ReactNode;
 }) {
   const titleId = useId();
+  const descriptionId = useId();
+  const panelRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    closeRef.current?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open, onClose]);
+  useOverlayFocus(open, onClose, panelRef, closeRef);
 
   if (!open) {
     return null;
@@ -49,15 +34,19 @@ export function Drawer({
     <div className="fixed inset-0 z-60">
       <button
         type="button"
+        tabIndex={-1}
         aria-label="Close panel"
         onClick={onClose}
         className="absolute inset-0 cursor-default bg-ink/30 backdrop-blur-[2px]"
       />
       <dialog
+        ref={panelRef}
         open
+        tabIndex={-1}
         aria-modal="true"
         aria-labelledby={titleId}
-        className="absolute inset-y-0 right-0 m-0 flex max-h-none w-full max-w-[520px] flex-col border-l border-line bg-surface shadow-[var(--m-shadow-raised)]"
+        aria-describedby={description ? descriptionId : undefined}
+        className="absolute inset-y-0 right-0 m-0 flex max-h-none w-full max-w-[520px] flex-col border-l border-line bg-surface shadow-raised"
       >
         <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
           <div className="min-w-0">
@@ -68,7 +57,9 @@ export function Drawer({
               {title}
             </h2>
             {description ? (
-              <p className="mt-0.5 text-xs text-muted">{description}</p>
+              <p id={descriptionId} className="mt-0.5 text-xs text-muted">
+                {description}
+              </p>
             ) : null}
           </div>
           <button
