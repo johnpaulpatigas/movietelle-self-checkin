@@ -16,6 +16,7 @@ export interface DropdownItem {
 export function DropdownMenu({
   items,
   label,
+  ariaLabel,
   icon,
   variant = "secondary",
   size = "sm",
@@ -23,6 +24,7 @@ export function DropdownMenu({
 }: {
   items: DropdownItem[];
   label?: string;
+  ariaLabel?: string;
   icon?: React.ReactNode;
   variant?: "secondary" | "ghost" | "outline";
   size?: "sm" | "md" | "icon";
@@ -58,6 +60,7 @@ export function DropdownMenu({
       <Button
         variant={variant}
         size={size}
+        aria-label={ariaLabel}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}

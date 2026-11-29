@@ -1,4 +1,4 @@
-import { AdminShell } from "@/components/layout/admin-shell";
+import { AdminShell } from "@/components/layout/admin/admin-shell";
 import { PropertyProvider } from "@/components/providers/property-provider";
 
 export default function AdminLayout({

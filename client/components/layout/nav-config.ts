@@ -15,7 +15,6 @@ export interface NavItem {
   href: string;
   label: string;
   icon: LucideIcon;
-  badge?: string;
 }
 
 export interface NavSection {
@@ -32,12 +31,7 @@ export const adminNavSections: NavSection[] = [
     label: "Operations",
     items: [
       { href: "/reservations", label: "Reservations", icon: CalendarDays },
-      {
-        href: "/admin/check-in",
-        label: "Check-in",
-        icon: DoorOpen,
-        badge: "9",
-      },
+      { href: "/admin/check-in", label: "Check-in", icon: DoorOpen },
       { href: "/admin/check-out", label: "Check-out", icon: LogOut },
       { href: "/calendar", label: "Calendar", icon: CalendarDays },
     ],

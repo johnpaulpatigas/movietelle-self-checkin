@@ -73,6 +73,26 @@ no new runtime dependencies are planned.
 - `/booking/...` dead link must go. Demo booking hints are acceptable when
   visibly labeled as prototype links and centralized in seed data.
 
+## Milestone 1 — admin shell (complete)
+
+- Split `admin-shell.tsx` into `layout/admin/admin-shell.tsx`,
+  `admin-sidebar.tsx`, `admin-navigation.tsx`, `admin-header.tsx`,
+  `admin-user-menu.tsx`, `property-switcher.tsx`, and
+  `mobile-navigation.tsx`. `app/(admin)/layout.tsx` composes only the shell.
+- Replaced the hardcoded `9` badge with the property-scoped `needs_attention`
+  reservation count from `filterReservations`.
+- Replaced fixed notification events with the three most recent records in
+  mock state; removed the fixed administrator identity and role in favor of
+  the workspace name from settings and an explicit "Demo workspace" label.
+- Fixed the header action to open `/admin/check-in` instead of the guest
+  portal, removed the duplicate wordmark, and added a skip link.
+- Added `ariaLabel` support to `DropdownMenu` for icon-only triggers.
+
+Verification: format, typecheck, lint, and production build pass. All 15
+static routes and 3 dynamic routes returned HTTP 200 from the built server;
+rendered `/dashboard` HTML contains the shell landmarks and none of the
+removed hardcoded content.
+
 ## Planned milestones
 
 1. `refactor(layout): modularize admin application shell` — split the shell
@@ -108,12 +128,12 @@ no new runtime dependencies are planned.
 
 ## Verification log
 
-| Check | Result |
-| --- | --- |
-| `npm run format:check` | pass (baseline) |
-| `npm run typecheck --workspace=@movietelle/client` | pass (baseline) |
-| `npm run lint` | pass (baseline) |
-| `npm run build --workspace=@movietelle/client` | pass before refinement; re-run per milestone |
+| Check                                              | Result                                       |
+| -------------------------------------------------- | -------------------------------------------- |
+| `npm run format:check`                             | pass (baseline)                              |
+| `npm run typecheck --workspace=@movietelle/client` | pass (baseline)                              |
+| `npm run lint`                                     | pass (baseline)                              |
+| `npm run build --workspace=@movietelle/client`     | pass before refinement; re-run per milestone |
 
 Browser/screenshot tooling is not exposed in this environment, so visual
 verification is limited to source review, route inventory, and build output.
