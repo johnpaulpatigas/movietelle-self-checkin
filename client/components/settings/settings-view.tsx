@@ -1,0 +1,387 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  BellRing,
+  Building2,
+  KeyRound,
+  RotateCcw,
+  Save,
+  ShieldCheck,
+  TriangleAlert,
+} from "lucide-react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { PageHeader } from "@/components/layout/page-header";
+import { useMockData } from "@/components/providers/mock-data-provider";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog } from "@/components/ui/dialog";
+import { Field } from "@/components/ui/field";
+import { Switch } from "@/components/ui/form-controls";
+import { Input } from "@/components/ui/input";
+import { useToast } from "@/components/ui/toast";
+import type { AppData } from "@/types/domain";
+
+const settingsSchema = z.object({
+  propertyName: z.string().trim().min(2, "Enter a portfolio name."),
+  supportEmail: z.email("Enter a valid support email."),
+  supportPhone: z.string().trim().min(7, "Enter a reachable support number."),
+  requireIdUpload: z.boolean(),
+  autoReleaseAccess: z.boolean(),
+  registrationReminderHours: z
+    .number({ error: "Enter a number of hours." })
+    .int("Use whole hours.")
+    .min(0, "Use zero or more hours.")
+    .max(168, "Use 168 hours or fewer."),
+  checkOutReminderHours: z
+    .number({ error: "Enter a number of hours." })
+    .int("Use whole hours.")
+    .min(0, "Use zero or more hours.")
+    .max(72, "Use 72 hours or fewer."),
+  notifications: z.object({
+    newRegistration: z.boolean(),
+    arrival: z.boolean(),
+    payment: z.boolean(),
+    housekeeping: z.boolean(),
+  }),
+});
+
+type SettingsFormValues = z.infer<typeof settingsSchema>;
+
+function valuesFromSettings(settings: AppData["settings"]): SettingsFormValues {
+  return {
+    propertyName: settings.propertyName,
+    supportEmail: settings.supportEmail,
+    supportPhone: settings.supportPhone,
+    requireIdUpload: settings.requireIdUpload,
+    autoReleaseAccess: settings.autoReleaseAccess,
+    registrationReminderHours: settings.registrationReminderHours,
+    checkOutReminderHours: settings.checkOutReminderHours,
+    notifications: { ...settings.notifications },
+  };
+}
+
+export function SettingsView() {
+  const { data, ready, updateSettings, resetDemoData } = useMockData();
+  const { toast } = useToast();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting, isDirty },
+  } = useForm<SettingsFormValues>({
+    resolver: zodResolver(settingsSchema),
+    mode: "onBlur",
+    defaultValues: valuesFromSettings(data.settings),
+  });
+
+  useEffect(() => {
+    if (ready) {
+      reset(valuesFromSettings(data.settings));
+    }
+  }, [ready, data.settings, reset]);
+
+  const onSubmit = handleSubmit(async (values) => {
+    updateSettings(values);
+    reset(values);
+    toast.success("Settings saved", {
+      description: "Prototype preferences are stored on this device.",
+    });
+  });
+
+  const discardChanges = () => {
+    reset(valuesFromSettings(data.settings));
+    toast.info("Changes discarded", {
+      description: "The last saved settings were restored in this form.",
+    });
+  };
+
+  const restoreDemoData = () => {
+    resetDemoData();
+    setConfirmOpen(false);
+    toast.warning("Demo data restored", {
+      description: "Local prototype changes were replaced with seed data.",
+    });
+  };
+
+  if (!ready) {
+    return (
+      <div className="flex flex-col gap-5">
+        <div className="h-16 animate-pulse rounded-card bg-surface" />
+        <div className="h-96 animate-pulse rounded-card bg-surface" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        eyebrow="System"
+        title="Settings"
+        description="Configure portfolio contact details, registration policy, reminders, and notification preferences."
+        actions={
+          <>
+            {isDirty ? <Badge tone="warning">Unsaved changes</Badge> : null}
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={discardChanges}
+              disabled={!isDirty}
+            >
+              Reset form
+            </Button>
+            <Button
+              type="submit"
+              form="settings-form"
+              size="sm"
+              loading={isSubmitting}
+              disabled={!isDirty}
+            >
+              <Save className="size-3.5" aria-hidden />
+              Save settings
+            </Button>
+          </>
+        }
+      />
+
+      <form
+        id="settings-form"
+        onSubmit={onSubmit}
+        noValidate
+        className="grid items-start gap-5 lg:grid-cols-2"
+      >
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Building2 className="size-4 text-primary" aria-hidden />
+              Portfolio profile
+            </CardTitle>
+            <Badge tone="neutral">Guest-facing</Badge>
+          </CardHeader>
+          <CardBody className="flex flex-col gap-4">
+            <Field
+              label="Portfolio name"
+              htmlFor="settings-property-name"
+              required
+              error={errors.propertyName?.message}
+            >
+              <Input
+                id="settings-property-name"
+                invalid={Boolean(errors.propertyName)}
+                {...register("propertyName")}
+              />
+            </Field>
+            <Field
+              label="Support email"
+              htmlFor="settings-support-email"
+              required
+              error={errors.supportEmail?.message}
+            >
+              <Input
+                id="settings-support-email"
+                type="email"
+                invalid={Boolean(errors.supportEmail)}
+                {...register("supportEmail")}
+              />
+            </Field>
+            <Field
+              label="Support phone"
+              htmlFor="settings-support-phone"
+              required
+              error={errors.supportPhone?.message}
+            >
+              <Input
+                id="settings-support-phone"
+                invalid={Boolean(errors.supportPhone)}
+                {...register("supportPhone")}
+              />
+            </Field>
+            <p className="rounded-control bg-canvas px-3 py-2.5 text-xs leading-5 text-muted">
+              These details are shown as prototype support channels. No email or
+              SMS is sent by the frontend.
+            </p>
+          </CardBody>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <KeyRound className="size-4 text-primary" aria-hidden />
+              Check-in policy
+            </CardTitle>
+            <Badge tone="warning">Prototype only</Badge>
+          </CardHeader>
+          <CardBody className="flex flex-col gap-5">
+            <Switch
+              label="Require ID upload"
+              description="Ask guests for identification during registration."
+              {...register("requireIdUpload")}
+            />
+            <Switch
+              label="Auto-release access"
+              description="Allow release after staff approval and property conditions."
+              {...register("autoReleaseAccess")}
+            />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field
+                label="Registration reminder (hours)"
+                htmlFor="settings-registration-reminder"
+                required
+                error={errors.registrationReminderHours?.message}
+              >
+                <Input
+                  id="settings-registration-reminder"
+                  type="number"
+                  min={0}
+                  max={168}
+                  invalid={Boolean(errors.registrationReminderHours)}
+                  {...register("registrationReminderHours", {
+                    valueAsNumber: true,
+                  })}
+                />
+              </Field>
+              <Field
+                label="Check-out reminder (hours)"
+                htmlFor="settings-checkout-reminder"
+                required
+                error={errors.checkOutReminderHours?.message}
+              >
+                <Input
+                  id="settings-checkout-reminder"
+                  type="number"
+                  min={0}
+                  max={72}
+                  invalid={Boolean(errors.checkOutReminderHours)}
+                  {...register("checkOutReminderHours", {
+                    valueAsNumber: true,
+                  })}
+                />
+              </Field>
+            </div>
+            <p className="rounded-control bg-canvas px-3 py-2.5 text-xs leading-5 text-muted">
+              Frontend preferences never authorize access. Property release
+              conditions, identity review, and arrival confirmation remain
+              separate gates enforced by the future API.
+            </p>
+          </CardBody>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <BellRing className="size-4 text-primary" aria-hidden />
+              Notifications
+            </CardTitle>
+            <Badge tone="neutral">Local preferences</Badge>
+          </CardHeader>
+          <CardBody className="flex flex-col gap-4">
+            <Switch
+              label="New registration"
+              description="Show a notification when a guest submits the form."
+              {...register("notifications.newRegistration")}
+            />
+            <Switch
+              label="Arrivals"
+              description="Highlight arrivals in the activity feed."
+              {...register("notifications.arrival")}
+            />
+            <Switch
+              label="Payments"
+              description="Highlight payment records in the activity feed."
+              {...register("notifications.payment")}
+            />
+            <Switch
+              label="Housekeeping"
+              description="Highlight room readiness and task updates."
+              {...register("notifications.housekeeping")}
+            />
+          </CardBody>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <ShieldCheck className="size-4 text-primary" aria-hidden />
+              Prototype boundaries
+            </CardTitle>
+          </CardHeader>
+          <CardBody className="flex flex-col gap-3 text-xs leading-5 text-muted">
+            <p className="flex items-start gap-2">
+              <TriangleAlert
+                className="mt-0.5 size-3.5 shrink-0 text-warning"
+                aria-hidden
+              />
+              Registration submission, identity approval, manual access release,
+              and arrival confirmation are separate events.
+            </p>
+            <p className="flex items-start gap-2">
+              <TriangleAlert
+                className="mt-0.5 size-3.5 shrink-0 text-warning"
+                aria-hidden
+              />
+              Static property QR codes start a booking lookup; they never grant
+              access on their own.
+            </p>
+            <p className="flex items-start gap-2">
+              <TriangleAlert
+                className="mt-0.5 size-3.5 shrink-0 text-warning"
+                aria-hidden
+              />
+              Client-side validation is illustrative only. Authorization belongs
+              in the future Express backend.
+            </p>
+          </CardBody>
+        </Card>
+      </form>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Demo data</CardTitle>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setConfirmOpen(true)}
+          >
+            <RotateCcw className="size-3.5" aria-hidden />
+            Restore all demo data
+          </Button>
+        </CardHeader>
+        <CardBody className="text-xs leading-5 text-muted">
+          Replace every local prototype change—including guests, reservations,
+          rooms, payments, and settings—with the original seed dataset.
+        </CardBody>
+      </Card>
+
+      <Dialog
+        open={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        title="Restore demo data?"
+        description="This clears local prototype changes on this device."
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setConfirmOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button variant="danger" size="sm" onClick={restoreDemoData}>
+              Restore data
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm leading-6 text-muted">
+          All edited reservations, guest profiles, room statuses, payment
+          records, and settings will return to their seeded values. This action
+          only affects the local prototype.
+        </p>
+      </Dialog>
+    </div>
+  );
+}

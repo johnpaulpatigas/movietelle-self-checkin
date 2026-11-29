@@ -1,6 +1,6 @@
 # Development status
 
-Last updated: Phase 8 — guest directory and payment ledger
+Last updated: Phase 8 — settings and full admin navigation coverage
 
 ## Completed
 
@@ -55,6 +55,8 @@ Last updated: Phase 8 — guest directory and payment ledger
       edits
 - [x] Payment ledger with status/method filters, editable records, quick status
       changes, refund tracking, and balance summary
+- [x] Settings with Zod-validated save/reset flows, notification preferences,
+      policy messaging, and guarded demo-data restoration
 - [x] Verification pipeline: typecheck, oxlint, Biome format check, production
       build
 
@@ -67,7 +69,6 @@ Last updated: Phase 8 — guest directory and payment ledger
 
 ## Not yet implemented
 
-- Settings screens
 - Staff operations foundation beyond dashboard tasks
 - Express backend integration
 - Automated tests

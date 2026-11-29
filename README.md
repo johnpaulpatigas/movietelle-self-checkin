@@ -129,6 +129,8 @@ consistent 4px spacing rhythm.
   edits contact metadata without exposing documents.
 - `/payments` filters records by status and method, edits amounts and refunds,
   and recalculates reservation balances in mock state.
+- `/settings` saves local workspace preferences, supports form reset, and offers
+  a confirmed restore of the seed dataset.
 - Property scoping in the header applies across the staff views.
 
 ## Current limitations
