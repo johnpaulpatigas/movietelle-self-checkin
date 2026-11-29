@@ -219,7 +219,7 @@ export function SettingsView() {
             />
             <Switch
               label="Auto-release access"
-              description="Allow release after staff approval and property conditions."
+              description="Saved preference only. This prototype always requires staff confirmation; no automatic release is wired."
               {...register("autoReleaseAccess")}
             />
             <div className="grid gap-4 sm:grid-cols-2">

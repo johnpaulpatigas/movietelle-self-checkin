@@ -10,15 +10,18 @@ import {
   UserRound,
 } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
+import { EmptyState } from "@/components/ui/empty-state";
 import { SearchInput } from "@/components/ui/input";
 import { useMockData } from "@/components/providers/mock-data-provider";
 import { formatCurrency } from "@/lib/format";
+import { demoTokens } from "@/services/mock/seed";
 
 export function HeaderSearch() {
   const router = useRouter();
   const { data } = useMockData();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const demo = demoTokens[0];
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -117,7 +120,11 @@ export function HeaderSearch() {
         <SearchInput
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Try MTL-48291 or Amara Santos"
+          placeholder={
+            demo
+              ? `Try demo data: ${demo.code} or ${demo.guestName}`
+              : "Search by booking code or guest name"
+          }
           aria-label="Search query"
         />
         <div className="mt-4">
@@ -145,14 +152,18 @@ export function HeaderSearch() {
                 ))}
               </div>
             ) : (
-              <p className="py-8 text-center text-sm text-muted">
-                No matches for “{query}”.
-              </p>
+              <EmptyState
+                className="py-8"
+                title={`No matches for “${query}”`}
+                description="Try a different booking code, guest name, or property."
+              />
             )
           ) : (
-            <p className="py-8 text-center text-xs text-muted">
-              Start typing to search across your portfolio.
-            </p>
+            <EmptyState
+              className="py-8"
+              title="Start typing to search"
+              description="Search across reservations, guests, and properties in this demo workspace."
+            />
           )}
         </div>
       </Dialog>

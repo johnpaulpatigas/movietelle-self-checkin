@@ -84,13 +84,21 @@ export function OccupancyChart() {
           >
             <defs>
               <linearGradient id="metricFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#334B3B" stopOpacity={0.22} />
-                <stop offset="100%" stopColor="#334B3B" stopOpacity={0} />
+                <stop
+                  offset="0%"
+                  stopColor="var(--m-primary)"
+                  stopOpacity={0.22}
+                />
+                <stop
+                  offset="100%"
+                  stopColor="var(--m-primary)"
+                  stopOpacity={0}
+                />
               </linearGradient>
             </defs>
             <CartesianGrid
               vertical={false}
-              stroke="#E7E7DF"
+              stroke="var(--m-line)"
               strokeDasharray="3 3"
             />
             <XAxis
@@ -98,13 +106,13 @@ export function OccupancyChart() {
               axisLine={false}
               tickLine={false}
               interval={2}
-              tick={{ fontSize: 10, fill: "#777D75" }}
+              tick={{ fontSize: 10, fill: "var(--m-muted)" }}
             />
             <YAxis
               axisLine={false}
               tickLine={false}
               width={48}
-              tick={{ fontSize: 10, fill: "#777D75" }}
+              tick={{ fontSize: 10, fill: "var(--m-muted)" }}
               tickFormatter={(value: number) =>
                 metric === "occupancy"
                   ? `${value}%`
@@ -113,12 +121,13 @@ export function OccupancyChart() {
             />
             <Tooltip
               contentStyle={{
-                border: "1px solid #E7E7DF",
+                border: "1px solid var(--m-line)",
                 borderRadius: 8,
                 fontSize: 12,
-                boxShadow: "0 8px 24px rgb(36 43 37 / 0.10)",
+                boxShadow: "var(--m-shadow-raised)",
+                backgroundColor: "var(--m-surface)",
               }}
-              labelStyle={{ color: "#777D75", fontSize: 11 }}
+              labelStyle={{ color: "var(--m-muted)", fontSize: 11 }}
               formatter={(value) => {
                 const numeric = Number(value ?? 0);
                 return [
@@ -132,13 +141,13 @@ export function OccupancyChart() {
             <Area
               type="monotone"
               dataKey={metric}
-              stroke="#334B3B"
+              stroke="var(--m-primary)"
               strokeWidth={2}
               fill="url(#metricFill)"
               activeDot={{
                 r: 4,
-                fill: "#334B3B",
-                stroke: "#FFFFFF",
+                fill: "var(--m-primary)",
+                stroke: "var(--m-surface)",
                 strokeWidth: 2,
               }}
             />

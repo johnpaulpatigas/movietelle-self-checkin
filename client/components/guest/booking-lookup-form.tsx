@@ -7,6 +7,7 @@ import { ArrowRight, CircleAlert } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { mockApi } from "@/services/mock/api";
+import { demoTokens } from "@/services/mock/seed";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -26,6 +27,8 @@ export function BookingLookupForm({
   redirectBase?: "/check-in" | "/check-out";
 }) {
   const router = useRouter();
+  const demoReference = demoTokens[0]?.code;
+  const isCheckout = redirectBase === "/check-out";
   const {
     register,
     handleSubmit,
@@ -54,12 +57,12 @@ export function BookingLookupForm({
         htmlFor="booking-reference"
         required
         error={errors.reference?.message}
-        hint="For example, MTL-48291"
+        hint={demoReference ? `Demo booking: ${demoReference}` : undefined}
       >
         <Input
           id="booking-reference"
           autoComplete="off"
-          placeholder="MTL-48291"
+          placeholder={demoReference ?? "Your booking reference"}
           invalid={Boolean(errors.reference)}
           {...register("reference")}
         />
@@ -95,7 +98,7 @@ export function BookingLookupForm({
         fullWidth
         loading={lookup.isPending}
       >
-        Continue to registration
+        {isCheckout ? "Continue to check-out" : "Continue to registration"}
         {!lookup.isPending ? (
           <ArrowRight className="size-4" aria-hidden />
         ) : null}

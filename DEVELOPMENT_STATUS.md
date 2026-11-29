@@ -147,6 +147,24 @@ styles remain outside the shared primitives. Hydrated stat values could not be
 visually inspected because no browser tooling is available; SSR correctly
 renders the shared skeleton state.
 
+## Milestone 5 — visual consistency (complete)
+
+- Replaced every hardcoded hex color in the Recharts chart with the CSS design
+  tokens (`--m-primary`, `--m-line`, `--m-muted`, `--m-surface`,
+  `--m-shadow-raised`), including the tooltip background and shadow.
+- Derived the global search demo hint from `demoTokens[0]` and labelled it as
+  demo data; replaced its two ad-hoc empty messages with `EmptyState`.
+- Derived the booking-lookup reference hint/placeholder from `demoTokens[0]`
+  and made the submit label match the chosen flow (registration vs check-out).
+- Replaced the calendar's ad-hoc arrival pill with `Badge` and made the month
+  grid horizontally scrollable on narrow viewports instead of compressing.
+- Clarified that `autoReleaseAccess` is a saved preference with no wired
+  automation; no behavior changed.
+
+Verification: format, format:check, typecheck, lint, and production build pass.
+All 11 sampled routes returned HTTP 200. Hydrated UI details remain visually
+unverified because browser tooling is unavailable.
+
 ## Planned milestones
 
 1. `refactor(layout): modularize admin application shell` — split the shell

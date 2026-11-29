@@ -18,7 +18,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { useMockData } from "@/components/providers/mock-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
 import { useToday } from "@/hooks/use-today";
-import { StatusBadge } from "@/components/ui/badge";
+import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
@@ -202,67 +202,73 @@ export function CalendarView() {
             />
           </div>
 
-          <div className="grid grid-cols-7 border-b border-line bg-canvas/60">
-            {weekdays.map((day) => (
-              <div
-                key={day}
-                className="px-2 py-2 text-center text-[10px] font-semibold tracking-wide text-muted uppercase"
-              >
-                {day}
-              </div>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-7">
-            {cells.map((cell) => {
-              const reservations = reservationsFor(cell.date);
-              return (
-                <button
-                  key={cell.date}
-                  type="button"
-                  onClick={() => setSelectedDate(cell.date)}
-                  className={cn(
-                    "min-h-[92px] border-b border-r border-line p-1.5 text-left transition-colors hover:bg-canvas/70",
-                    !cell.inMonth && "bg-canvas/40",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "inline-flex size-6 items-center justify-center rounded-full text-[11px] font-medium",
-                      cell.isToday
-                        ? "bg-primary text-white"
-                        : cell.inMonth
-                          ? "text-ink"
-                          : "text-muted/60",
-                    )}
+          <div className="overflow-x-auto scrollbar-thin">
+            <div className="min-w-[660px]">
+              <div className="grid grid-cols-7 border-b border-line bg-canvas/60">
+                {weekdays.map((day) => (
+                  <div
+                    key={day}
+                    className="px-2 py-2 text-center text-[10px] font-semibold tracking-wide text-muted uppercase"
                   >
-                    {Number(cell.date.slice(8))}
-                  </span>
-                  <div className="mt-1 space-y-0.5">
-                    {reservations.slice(0, 2).map((reservation) => {
-                      const kind = stayKind(reservation, cell.date);
-                      return (
-                        <div
-                          key={reservation.id}
-                          className={cn(
-                            "flex items-center gap-1 truncate rounded-[4px] px-1 py-0.5 text-[10px] font-medium",
-                            stayTone[kind],
-                          )}
-                        >
-                          {stayIcon[kind]}
-                          <span className="truncate">{reservation.code}</span>
-                        </div>
-                      );
-                    })}
-                    {reservations.length > 2 ? (
-                      <p className="px-1 text-[10px] text-muted">
-                        +{reservations.length - 2} more
-                      </p>
-                    ) : null}
+                    {day}
                   </div>
-                </button>
-              );
-            })}
+                ))}
+              </div>
+
+              <div className="grid grid-cols-7">
+                {cells.map((cell) => {
+                  const reservations = reservationsFor(cell.date);
+                  return (
+                    <button
+                      key={cell.date}
+                      type="button"
+                      onClick={() => setSelectedDate(cell.date)}
+                      className={cn(
+                        "min-h-[92px] border-b border-r border-line p-1.5 text-left transition-colors hover:bg-canvas/70",
+                        !cell.inMonth && "bg-canvas/40",
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "inline-flex size-6 items-center justify-center rounded-full text-[11px] font-medium",
+                          cell.isToday
+                            ? "bg-primary text-white"
+                            : cell.inMonth
+                              ? "text-ink"
+                              : "text-muted/60",
+                        )}
+                      >
+                        {Number(cell.date.slice(8))}
+                      </span>
+                      <div className="mt-1 space-y-0.5">
+                        {reservations.slice(0, 2).map((reservation) => {
+                          const kind = stayKind(reservation, cell.date);
+                          return (
+                            <div
+                              key={reservation.id}
+                              className={cn(
+                                "flex items-center gap-1 truncate rounded-[4px] px-1 py-0.5 text-[10px] font-medium",
+                                stayTone[kind],
+                              )}
+                            >
+                              {stayIcon[kind]}
+                              <span className="truncate">
+                                {reservation.code}
+                              </span>
+                            </div>
+                          );
+                        })}
+                        {reservations.length > 2 ? (
+                          <p className="px-1 text-[10px] text-muted">
+                            +{reservations.length - 2} more
+                          </p>
+                        ) : null}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </Card>
 
@@ -428,14 +434,7 @@ export function CalendarView() {
                       {formatDate(reservation.checkIn)}
                     </Td>
                     <Td>
-                      <span
-                        className={cn(
-                          "rounded-full px-2 py-0.5 text-[10px] font-medium",
-                          stayTone.arrival,
-                        )}
-                      >
-                        Arrival
-                      </span>
+                      <Badge tone="success">Arrival</Badge>
                     </Td>
                     <Td className="text-[13px] text-ink">
                       {enriched?.guest.fullName ?? "—"}
