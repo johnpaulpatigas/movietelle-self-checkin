@@ -162,17 +162,17 @@ export function DashboardView() {
         />
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardBody>
+      <div className="grid min-w-0 gap-4 lg:grid-cols-3">
+        <Card className="min-w-0 lg:col-span-2">
+          <CardBody className="min-w-0">
             <OccupancyChart />
           </CardBody>
         </Card>
-        <Card>
+        <Card className="min-w-0">
           <CardHeader>
             <CardTitle>Arrivals & departures</CardTitle>
           </CardHeader>
-          <CardBody>
+          <CardBody className="min-w-0">
             <ArrivalDeparturePanel />
           </CardBody>
         </Card>
@@ -196,20 +196,20 @@ export function DashboardView() {
         <OperationsQueue compact />
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
+      <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+        <Card className="min-w-0">
+          <CardHeader className="min-w-0">
             <CardTitle>Recent activity</CardTitle>
           </CardHeader>
-          <CardBody>
+          <CardBody className="min-w-0">
             <ActivityFeed activities={data.activities} />
           </CardBody>
         </Card>
-        <Card>
-          <CardHeader>
+        <Card className="min-w-0">
+          <CardHeader className="min-w-0">
             <CardTitle>Room & staff readiness</CardTitle>
           </CardHeader>
-          <CardBody>
+          <CardBody className="min-w-0">
             <StaffOperations />
           </CardBody>
         </Card>

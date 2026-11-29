@@ -24,8 +24,8 @@ export function StaffOperations() {
 
   return (
     <div>
-      <div className="flex items-center justify-between gap-3">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
           <h3 className="text-sm font-semibold text-ink">Staff operations</h3>
           <p className="mt-0.5 text-xs text-muted">
             {openTasks.length} open tasks · {readyRooms} rooms ready

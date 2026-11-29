@@ -49,15 +49,15 @@ export function OccupancyChart() {
 
   return (
     <div>
-      <div className="flex items-center justify-between gap-3">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
           <h3 className="text-sm font-semibold text-ink">Operational trend</h3>
           <p className="mt-0.5 text-xs text-muted">
             Last 14 days ·{" "}
             {metric === "occupancy" ? "room occupancy" : "collected revenue"}
           </p>
         </div>
-        <div className="flex rounded-control bg-canvas p-0.5">
+        <div className="flex shrink-0 rounded-control bg-canvas p-0.5">
           {(["occupancy", "revenue"] as const).map((item) => (
             <button
               key={item}
@@ -76,8 +76,8 @@ export function OccupancyChart() {
         </div>
       </div>
       {!today ? <Skeleton className="mt-4 h-[220px] w-full bg-canvas" /> : null}
-      <div className={`mt-4 h-[220px] w-full ${today ? "" : "hidden"}`}>
-        <ResponsiveContainer width="100%" height="100%">
+      <div className={`mt-4 h-[220px] w-full min-w-0 ${today ? "" : "hidden"}`}>
+        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <AreaChart
             data={series}
             margin={{ top: 8, right: 6, bottom: 0, left: -14 }}

@@ -392,12 +392,14 @@ function GuestProfileDrawer({
   );
 }
 
-export function GuestsView() {
+export function GuestsView({ initialGuestId }: { initialGuestId?: string }) {
   const { data, ready } = useMockData();
   const { selectedPropertyId } = usePropertyFilter();
   const [query, setQuery] = useState("");
   const [idStatus, setIdStatus] = useState("all");
-  const [profileId, setProfileId] = useState<string | null>(null);
+  const [profileId, setProfileId] = useState<string | null>(
+    initialGuestId ?? null,
+  );
 
   const entries = useMemo(
     () =>
@@ -428,7 +430,7 @@ export function GuestsView() {
     return <PageSkeleton />;
   }
 
-  const profileEntry = entries.find((entry) => entry.guest.id === profileId);
+  const profileEntry = scoped.find((entry) => entry.guest.id === profileId);
 
   return (
     <div className="flex flex-col gap-6">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useCallback, useId, useState } from "react";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/cn";
 
@@ -46,7 +46,7 @@ export function Checkbox({
 }
 
 export interface SwitchProps
-  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "type"> {
+  extends Omit<React.ComponentPropsWithRef<"input">, "type"> {
   label?: string;
   description?: string;
 }
@@ -55,10 +55,40 @@ export function Switch({
   label,
   description,
   className,
+  ref,
+  checked,
+  defaultChecked,
+  onChange,
   ...props
 }: SwitchProps) {
   const generatedId = useId();
   const id = props.id ?? generatedId;
+  const [isChecked, setIsChecked] = useState(
+    Boolean(checked ?? defaultChecked),
+  );
+
+  const resolvedChecked = checked !== undefined ? checked : isChecked;
+
+  const setRefs = useCallback(
+    (element: HTMLInputElement | null) => {
+      if (typeof ref === "function") {
+        ref(element);
+      } else if (ref) {
+        ref.current = element;
+      }
+      // React Hook Form sets the initial checkbox state through its ref, so
+      // read the DOM after forwarding it to keep aria-checked in sync.
+      if (element) {
+        setIsChecked(element.checked);
+      }
+    },
+    [ref],
+  );
+
+  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setIsChecked(event.target.checked);
+    onChange?.(event);
+  };
 
   return (
     <label
@@ -80,12 +110,16 @@ export function Switch({
       </span>
       <span className="relative inline-flex shrink-0">
         <input
+          {...props}
           id={id}
+          ref={setRefs}
           type="checkbox"
           role="switch"
-          aria-checked={props.checked ?? false}
+          aria-checked={resolvedChecked}
+          checked={checked}
+          defaultChecked={defaultChecked}
+          onChange={handleChange}
           className="peer sr-only disabled:cursor-not-allowed"
-          {...props}
         />
         <span className="h-5 w-9 rounded-full bg-line transition-colors peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-secondary/40 peer-focus-visible:ring-offset-2 peer-disabled:opacity-50" />
         <span className="absolute top-0.5 left-0.5 size-4 rounded-full bg-surface shadow-subtle transition-transform peer-checked:translate-x-4 peer-disabled:opacity-50" />

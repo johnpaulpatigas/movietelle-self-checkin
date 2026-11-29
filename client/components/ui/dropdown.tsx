@@ -89,10 +89,10 @@ export function DropdownMenu({
       move(index, -1);
     } else if (event.key === "Home") {
       event.preventDefault();
-      move(0, 1);
+      move(-1, 1);
     } else if (event.key === "End") {
       event.preventDefault();
-      move(items.length - 1, -1);
+      move(items.length, -1);
     }
   };
 

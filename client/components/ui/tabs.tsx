@@ -50,7 +50,10 @@ export function Tabs({
     <div
       role="tablist"
       aria-label={label}
-      className={cn("flex items-center gap-1 border-b border-line", className)}
+      className={cn(
+        "flex max-w-full items-center gap-1 overflow-x-auto border-b border-line scrollbar-thin",
+        className,
+      )}
     >
       {items.map((item, index) => {
         const active = item.value === value;
@@ -67,7 +70,7 @@ export function Tabs({
             onClick={() => onChange(item.value)}
             onKeyDown={(event) => onKeyDown(event, index)}
             className={cn(
-              "-mb-px border-b-2 px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/45",
+              "-mb-px shrink-0 border-b-2 px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/45",
               active
                 ? "border-primary text-primary"
                 : "border-transparent text-muted hover:text-ink",

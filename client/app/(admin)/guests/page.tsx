@@ -1,10 +1,30 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { GuestsView } from "@/components/guests/guests-view";
+import { PageSkeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
   title: "Guests",
 };
 
-export default function GuestsPage() {
-  return <GuestsView />;
+async function Content({
+  searchParams,
+}: {
+  searchParams: Promise<{ guest?: string | string[] }>;
+}) {
+  const params = await searchParams;
+  const guest = Array.isArray(params.guest) ? params.guest[0] : params.guest;
+  return <GuestsView key={guest ?? "all"} initialGuestId={guest} />;
+}
+
+export default function GuestsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ guest?: string | string[] }>;
+}) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <Content searchParams={searchParams} />
+    </Suspense>
+  );
 }

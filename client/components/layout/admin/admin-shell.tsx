@@ -27,6 +27,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <AdminHeader onOpenNavigation={() => setMobileOpen(true)} />
         <main
           id="main-content"
+          tabIndex={-1}
           className="mx-auto w-full max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8"
         >
           {children}

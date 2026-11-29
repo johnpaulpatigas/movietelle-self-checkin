@@ -24,6 +24,30 @@ export function FileDropzone({
   const hintId = useId();
   const errorId = useId();
   const [dragging, setDragging] = useState(false);
+  const [validationError, setValidationError] = useState<string | null>(null);
+  const displayedError = error || validationError;
+
+  const handleFile = (file: File | null) => {
+    if (!file) {
+      setValidationError(null);
+      onChange(null);
+      return;
+    }
+    const extension = file.name.toLowerCase().split(".").pop();
+    const allowedTypes = ["application/pdf", "image/jpeg", "image/png"];
+    const allowedExtensions = ["pdf", "jpg", "jpeg", "png"];
+    const valid =
+      (allowedTypes.includes(file.type) ||
+        (!file.type && allowedExtensions.includes(extension ?? ""))) &&
+      file.size <= 10 * 1024 * 1024;
+    if (!valid) {
+      setValidationError("Upload a PDF, JPG, or PNG under 10 MB.");
+      onChange(null);
+      return;
+    }
+    setValidationError(null);
+    onChange(file);
+  };
 
   return (
     <div
@@ -35,15 +59,12 @@ export function FileDropzone({
       onDrop={(event) => {
         event.preventDefault();
         setDragging(false);
-        const file = event.dataTransfer.files[0];
-        if (file) {
-          onChange(file);
-        }
+        handleFile(event.dataTransfer.files[0] ?? null);
       }}
       className={cn(
         "rounded-control border border-dashed px-4 py-6 text-center transition-colors",
         dragging ? "border-primary bg-primary/5" : "border-line bg-canvas/40",
-        error && "border-danger",
+        displayedError && "border-danger",
       )}
     >
       <input
@@ -51,9 +72,9 @@ export function FileDropzone({
         type="file"
         accept={accept}
         className="sr-only"
-        onChange={(event) => onChange(event.target.files?.[0] ?? null)}
+        onChange={(event) => handleFile(event.target.files?.[0] ?? null)}
         aria-label={label}
-        aria-describedby={error ? errorId : hintId}
+        aria-describedby={displayedError ? errorId : hintId}
       />
       {value ? (
         <div className="flex flex-col items-center gap-2">
@@ -68,7 +89,7 @@ export function FileDropzone({
             variant="subtle"
             size="sm"
             onClick={() => {
-              onChange(null);
+              handleFile(null);
               if (inputRef.current) {
                 inputRef.current.value = "";
               }
@@ -97,9 +118,9 @@ export function FileDropzone({
           </Button>
         </div>
       )}
-      {error ? (
+      {displayedError ? (
         <p id={errorId} role="alert" className="mt-2 text-xs text-danger">
-          {error}
+          {displayedError}
         </p>
       ) : null}
     </div>

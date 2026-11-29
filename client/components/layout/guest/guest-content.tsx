@@ -8,7 +8,7 @@ export function GuestContent({
   className?: string;
 }) {
   return (
-    <main id="main-content" className={cn("flex-1", className)}>
+    <main id="main-content" tabIndex={-1} className={cn("flex-1", className)}>
       {children}
     </main>
   );
