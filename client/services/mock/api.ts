@@ -1,0 +1,89 @@
+import type {
+  BookingVerificationError,
+  MovietelleApi,
+} from "@/services/contracts";
+import type { Registration, Reservation } from "@/types/domain";
+import { createSeedData } from "./seed";
+
+const SIMULATED_LATENCY_MS = 480;
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function fail(code: BookingVerificationError["code"]): never {
+  const messages: Record<BookingVerificationError["code"], string> = {
+    not_found:
+      "We could not find a booking with those details. Check the reference and email, or contact the property.",
+    expired:
+      "This check-in link has expired. Ask the property to issue a fresh link.",
+    invalid:
+      "This link is not valid. Use the link in your booking confirmation email.",
+  };
+  throw Object.assign(new Error(messages[code]), { code });
+}
+
+function normalize(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+/** Simulated API implementation. Replace with fetch calls to Express later. */
+export const mockApi: MovietelleApi = {
+  async verifyBooking({ reference, email, propertyId }) {
+    await delay(SIMULATED_LATENCY_MS);
+    const { guests, reservations } = createSeedData();
+    const guestEmail = (reservation: Reservation) =>
+      guests.find((guest) => guest.id === reservation.guestId)?.email ?? "";
+    const match = reservations.find(
+      (reservation) =>
+        normalize(reservation.code) === normalize(reference) &&
+        normalize(guestEmail(reservation)) === normalize(email) &&
+        (!propertyId || reservation.propertyId === propertyId),
+    );
+    if (!match) {
+      fail("not_found");
+    }
+    if (
+      match.bookingStatus === "cancelled" ||
+      match.operationalStatus === "expired"
+    ) {
+      fail("expired");
+    }
+    return match;
+  },
+
+  async getBookingByToken(token) {
+    await delay(SIMULATED_LATENCY_MS);
+    const { reservations } = createSeedData();
+    const match = reservations.find(
+      (reservation) => reservation.token === normalize(token),
+    );
+    if (!match) {
+      fail("invalid");
+    }
+    if (
+      match.bookingStatus === "cancelled" ||
+      match.operationalStatus === "expired"
+    ) {
+      fail("expired");
+    }
+    return match;
+  },
+
+  async submitRegistration({ token, registration }): Promise<Registration> {
+    await delay(SIMULATED_LATENCY_MS);
+    if (!token || !registration.primaryGuest.fullName) {
+      fail("invalid");
+    }
+    return {
+      ...registration,
+      status: "submitted",
+      submittedAt: new Date().toISOString(),
+    };
+  },
+
+  async getSnapshot() {
+    await delay(SIMULATED_LATENCY_MS);
+    return createSeedData();
+  },
+};

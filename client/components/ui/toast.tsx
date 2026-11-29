@@ -1,0 +1,130 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from "lucide-react";
+import { cn } from "@/lib/cn";
+
+type ToastTone = "success" | "error" | "info" | "warning";
+
+interface ToastItem {
+  id: number;
+  title: string;
+  description?: string;
+  tone: ToastTone;
+}
+
+interface ToastContextValue {
+  toast: (input: {
+    title: string;
+    description?: string;
+    tone?: ToastTone;
+  }) => void;
+  dismiss: (id: number) => void;
+}
+
+const ToastContext = createContext<ToastContextValue | null>(null);
+
+const toneStyles: Record<ToastTone, string> = {
+  success: "border-success/25 bg-success/8",
+  error: "border-danger/25 bg-danger/8",
+  info: "border-info/25 bg-info/8",
+  warning: "border-warning/30 bg-warning/10",
+};
+
+const toneIcons: Record<ToastTone, typeof Info> = {
+  success: CircleCheck,
+  error: CircleAlert,
+  info: Info,
+  warning: TriangleAlert,
+};
+
+function ToastRow({
+  item,
+  onDismiss,
+}: {
+  item: ToastItem;
+  onDismiss: (id: number) => void;
+}) {
+  useEffect(() => {
+    const timer = window.setTimeout(() => onDismiss(item.id), 5000);
+    return () => window.clearTimeout(timer);
+  }, [item.id, onDismiss]);
+
+  const Icon = toneIcons[item.tone];
+
+  return (
+    <output
+      aria-live="polite"
+      className={cn(
+        "pointer-events-auto flex w-full items-start gap-3 rounded-[10px] border p-3.5 shadow-[var(--m-shadow-raised)]",
+        toneStyles[item.tone],
+      )}
+    >
+      <Icon className="mt-0.5 size-4 shrink-0 text-ink" aria-hidden />
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium text-ink">{item.title}</p>
+        {item.description ? (
+          <p className="mt-0.5 text-xs leading-5 text-muted">
+            {item.description}
+          </p>
+        ) : null}
+      </div>
+      <button
+        type="button"
+        onClick={() => onDismiss(item.id)}
+        aria-label="Dismiss notification"
+        className="rounded p-0.5 text-muted transition-colors hover:text-ink"
+      >
+        <X className="size-3.5" aria-hidden />
+      </button>
+    </output>
+  );
+}
+
+export function ToastProvider({ children }: { children: React.ReactNode }) {
+  const [items, setItems] = useState<ToastItem[]>([]);
+
+  const dismiss = useCallback((id: number) => {
+    setItems((current) => current.filter((item) => item.id !== id));
+  }, []);
+
+  const toast = useCallback<ToastContextValue["toast"]>((input) => {
+    setItems((current) => [
+      ...current.slice(-3),
+      {
+        id: Date.now() + Math.random(),
+        title: input.title,
+        description: input.description,
+        tone: input.tone ?? "info",
+      },
+    ]);
+  }, []);
+
+  const value = useMemo(() => ({ toast, dismiss }), [toast, dismiss]);
+
+  return (
+    <ToastContext.Provider value={value}>
+      {children}
+      <div className="pointer-events-none fixed inset-x-4 bottom-4 z-[100] flex flex-col gap-2 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[360px]">
+        {items.map((item) => (
+          <ToastRow key={item.id} item={item} onDismiss={dismiss} />
+        ))}
+      </div>
+    </ToastContext.Provider>
+  );
+}
+
+export function useToast(): ToastContextValue {
+  const context = useContext(ToastContext);
+  if (!context) {
+    throw new Error("useToast must be used inside ToastProvider");
+  }
+  return context;
+}

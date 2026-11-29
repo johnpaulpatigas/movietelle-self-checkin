@@ -1,0 +1,101 @@
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export function toISODate(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+export function todayISO(): string {
+  return toISODate(new Date());
+}
+
+export function addDays(isoDate: string, days: number): string {
+  const date = new Date(`${isoDate}T12:00:00Z`);
+  return toISODate(new Date(date.getTime() + days * DAY_MS));
+}
+
+export function daysFromToday(offset: number): string {
+  return addDays(todayISO(), offset);
+}
+
+export function formatDate(isoDate: string): string {
+  return new Intl.DateTimeFormat("en-PH", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Manila",
+  }).format(new Date(`${isoDate}T12:00:00Z`));
+}
+
+export function formatShortDate(isoDate: string): string {
+  return new Intl.DateTimeFormat("en-PH", {
+    day: "numeric",
+    month: "short",
+    timeZone: "Asia/Manila",
+  }).format(new Date(`${isoDate}T12:00:00Z`));
+}
+
+export function formatWeekday(isoDate: string): string {
+  return new Intl.DateTimeFormat("en-PH", {
+    weekday: "short",
+    timeZone: "Asia/Manila",
+  }).format(new Date(`${isoDate}T12:00:00Z`));
+}
+
+export function formatDateTime(value: string): string {
+  return new Intl.DateTimeFormat("en-PH", {
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "Asia/Manila",
+  }).format(new Date(value));
+}
+
+export function formatTime(value: string): string {
+  return new Intl.DateTimeFormat("en-PH", {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "Asia/Manila",
+  }).format(new Date(value));
+}
+
+export function nightsBetween(checkIn: string, checkOut: string): number {
+  const start = new Date(`${checkIn}T12:00:00Z`).getTime();
+  const end = new Date(`${checkOut}T12:00:00Z`).getTime();
+  return Math.max(1, Math.round((end - start) / DAY_MS));
+}
+
+export function isToday(isoDate: string): boolean {
+  return isoDate === todayISO();
+}
+
+export function monthLabel(year: number, month: number): string {
+  return new Intl.DateTimeFormat("en-PH", {
+    month: "long",
+    year: "numeric",
+  }).format(new Date(Date.UTC(year, month, 1)));
+}
+
+export interface CalendarCell {
+  date: string;
+  inMonth: boolean;
+  isToday: boolean;
+}
+
+export function calendarCells(year: number, month: number): CalendarCell[] {
+  const first = new Date(Date.UTC(year, month, 1));
+  const startOffset = first.getUTCDay();
+  const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const totalCells = Math.ceil((startOffset + daysInMonth) / 7) * 7;
+  const today = todayISO();
+
+  return Array.from({ length: totalCells }, (_, index) => {
+    const date = new Date(Date.UTC(year, month, index - startOffset + 1));
+    const iso = toISODate(date);
+    return {
+      date: iso,
+      inMonth: date.getUTCMonth() === month,
+      isToday: iso === today,
+    };
+  });
+}

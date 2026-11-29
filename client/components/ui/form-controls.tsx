@@ -1,0 +1,88 @@
+"use client";
+
+import { useId } from "react";
+import { Check } from "lucide-react";
+import { cn } from "@/lib/cn";
+
+export interface CheckboxProps
+  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "type"> {
+  label?: string;
+  description?: string;
+}
+
+export function Checkbox({
+  label,
+  description,
+  className,
+  ...props
+}: CheckboxProps) {
+  const generatedId = useId();
+  const id = props.id ?? generatedId;
+
+  return (
+    <label
+      htmlFor={id}
+      className={cn(
+        "flex cursor-pointer items-start gap-2.5 rounded-control text-sm text-ink",
+        className,
+      )}
+    >
+      <input id={id} type="checkbox" className="peer sr-only" {...props} />
+      <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-line bg-surface text-transparent transition-colors peer-checked:border-primary peer-checked:bg-primary peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-secondary/40 peer-focus-visible:ring-offset-2 peer-disabled:opacity-50">
+        <Check className="size-3" strokeWidth={3} aria-hidden />
+      </span>
+      {label || description ? (
+        <span className="min-w-0">
+          {label ? <span className="block font-medium">{label}</span> : null}
+          {description ? (
+            <span className="mt-0.5 block text-xs leading-5 text-muted">
+              {description}
+            </span>
+          ) : null}
+        </span>
+      ) : null}
+    </label>
+  );
+}
+
+export interface SwitchProps
+  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "type"> {
+  label?: string;
+  description?: string;
+}
+
+export function Switch({
+  label,
+  description,
+  className,
+  ...props
+}: SwitchProps) {
+  const generatedId = useId();
+  const id = props.id ?? generatedId;
+
+  return (
+    <label
+      htmlFor={id}
+      className={cn(
+        "flex cursor-pointer items-center justify-between gap-6",
+        className,
+      )}
+    >
+      <span className="min-w-0">
+        {label ? (
+          <span className="block text-sm font-medium text-ink">{label}</span>
+        ) : null}
+        {description ? (
+          <span className="mt-0.5 block text-xs leading-5 text-muted">
+            {description}
+          </span>
+        ) : null}
+      </span>
+      <span className="relative inline-flex shrink-0">
+        <input id={id} type="checkbox" className="peer sr-only" {...props} />
+        <span className="h-5 w-9 rounded-full bg-line transition-colors peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-secondary/40 peer-focus-visible:ring-offset-2" />
+        <span className="absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4" />
+      </span>
+    </label>
+  );
+}
