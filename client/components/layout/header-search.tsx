@@ -1,0 +1,161 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  ArrowUpRight,
+  BedDouble,
+  CalendarDays,
+  Search,
+  UserRound,
+} from "lucide-react";
+import { Dialog } from "@/components/ui/dialog";
+import { SearchInput } from "@/components/ui/input";
+import { useMockData } from "@/components/providers/mock-data-provider";
+import { formatCurrency } from "@/lib/format";
+
+export function HeaderSearch() {
+  const router = useRouter();
+  const { data } = useMockData();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setOpen(true);
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const results = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    if (!term) {
+      return [];
+    }
+    const guestName = (guestId: string) =>
+      data.guests.find((guest) => guest.id === guestId)?.fullName ?? "";
+
+    return [
+      ...data.reservations
+        .filter(
+          (reservation) =>
+            reservation.code.toLowerCase().includes(term) ||
+            guestName(reservation.guestId).toLowerCase().includes(term),
+        )
+        .slice(0, 5)
+        .map((reservation) => ({
+          id: reservation.id,
+          icon: <CalendarDays className="size-4 text-muted" aria-hidden />,
+          title: `${reservation.code} · ${guestName(reservation.guestId)}`,
+          subtitle: `${formatCurrency(reservation.totalAmount)} · ${reservation.operationalStatus.replaceAll("_", " ")}`,
+          href: `/reservations?reservation=${reservation.id}`,
+        })),
+      ...data.guests
+        .filter(
+          (guest) =>
+            guest.fullName.toLowerCase().includes(term) ||
+            guest.email.toLowerCase().includes(term),
+        )
+        .slice(0, 4)
+        .map((guest) => ({
+          id: guest.id,
+          icon: <UserRound className="size-4 text-muted" aria-hidden />,
+          title: guest.fullName,
+          subtitle: guest.email,
+          href: `/guests?guest=${guest.id}`,
+        })),
+      ...data.properties
+        .filter((property) => property.name.toLowerCase().includes(term))
+        .slice(0, 3)
+        .map((property) => ({
+          id: property.id,
+          icon: <BedDouble className="size-4 text-muted" aria-hidden />,
+          title: property.name,
+          subtitle: `${property.city}, ${property.province}`,
+          href: `/properties/${property.id}`,
+        })),
+    ];
+  }, [data, query]);
+
+  const go = (href: string) => {
+    setOpen(false);
+    setQuery("");
+    router.push(href);
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="hidden h-9 w-64 items-center gap-2 rounded-control border border-line bg-canvas/60 px-3 text-left text-xs text-muted transition-colors hover:bg-surface md:flex"
+      >
+        <Search className="size-3.5" aria-hidden />
+        Search reservations, guests…
+        <kbd className="ml-auto rounded border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] text-muted">
+          ⌘K
+        </kbd>
+      </button>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="Search"
+        className="rounded-control p-2 text-muted transition-colors hover:bg-canvas hover:text-ink md:hidden"
+      >
+        <Search className="size-4" aria-hidden />
+      </button>
+      <Dialog
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Search Movietelle"
+        description="Find a reservation, guest, or property instantly."
+      >
+        <SearchInput
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Try MTL-48291 or Amara Santos"
+          aria-label="Search query"
+        />
+        <div className="mt-4">
+          {query.trim() ? (
+            results.length ? (
+              <div className="divide-y divide-line">
+                {results.map((result) => (
+                  <button
+                    key={result.id}
+                    type="button"
+                    onClick={() => go(result.href)}
+                    className="flex w-full items-center gap-3 px-1 py-3 text-left transition-colors hover:bg-canvas/70"
+                  >
+                    {result.icon}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium text-ink">
+                        {result.title}
+                      </span>
+                      <span className="block truncate text-xs text-muted">
+                        {result.subtitle}
+                      </span>
+                    </span>
+                    <ArrowUpRight className="size-3.5 text-muted" aria-hidden />
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="py-8 text-center text-sm text-muted">
+                No matches for “{query}”.
+              </p>
+            )
+          ) : (
+            <p className="py-8 text-center text-xs text-muted">
+              Start typing to search across your portfolio.
+            </p>
+          )}
+        </div>
+      </Dialog>
+    </>
+  );
+}

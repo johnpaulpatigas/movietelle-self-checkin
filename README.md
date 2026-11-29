@@ -1,13 +1,16 @@
-# Movietelle self check-in
+# Movietelle
 
-npm workspaces monorepo for the Movietelle self check-in app.
+Movietelle is a short-term rental operations platform centered on digital guest
+self check-in and self check-out. This repository contains a Next.js frontend
+prototype and an Express + TypeScript server scaffold. The backend is **not**
+implemented yet; all current data and workflows are simulated locally.
 
 ## Workspaces
 
-| Workspace                        | Description              |
-| -------------------------------- | ------------------------ |
-| [`@movietelle/client`](./client) | Next.js frontend         |
-| [`@movietelle/server`](./server) | Express + TypeScript API |
+| Workspace                        | Description                              |
+| -------------------------------- | ---------------------------------------- |
+| [`@movietelle/client`](./client) | Next.js App Router frontend (prototype)  |
+| [`@movietelle/server`](./server) | Express + TypeScript API scaffold        |
 
 ## Getting started
 
@@ -16,7 +19,14 @@ npm install
 npm run dev
 ```
 
-`npm run dev` starts both the client and the server with hot reload.
+`npm run dev` starts both workspaces. To run only the frontend:
+
+```sh
+npm run dev:client
+```
+
+Open <http://localhost:3000>. The root page links to the staff workspace and
+to demo guest check-in links.
 
 ## Root scripts
 
@@ -24,14 +34,77 @@ npm run dev
 - `npm run dev:client` / `npm run dev:server` — run a single workspace
 - `npm run build` — build all workspaces
 - `npm run lint` — lint all workspaces with oxlint
-- `npm run format` / `npm run format:check` — format or check formatting with Biome
+- `npm run format` / `npm run format:check` — format or check with Biome
 - `npm run typecheck` — type-check all workspaces
 - `npm run check` — lint, check formatting, and type-check
 
-Linting is configured in `.oxlintrc.json` and formatting in `biome.json` at the repo root.
+## Frontend architecture
 
-To run a script in one workspace directly:
-
-```sh
-npm run <script> --workspace=@movietelle/<workspace>
+```text
+client/
+├── app/
+│   ├── (admin)/                 # Staff workspace routes + shell layout
+│   ├── (guest)/                 # Public guest portal routes
+│   ├── globals.css              # Tailwind v4 theme + global styles
+│   ├── layout.tsx               # Root layout and providers
+│   └── page.tsx                 # Public entry point
+├── components/
+│   ├── layout/                  # Sidebar, header, search, page header
+│   ├── providers/               # Toast, mock data, property filter
+│   ├── ui/                      # Custom UI primitives (no component library)
+│   └── ...                      # Feature-specific components
+├── lib/                         # Formatting, dates, class utilities
+├── services/
+│   ├── contracts.ts             # Future Express API contract
+│   └── mock/                    # Seed data, simulated API, state reducer
+├── types/domain.ts              # Domain interfaces
 ```
+
+All reusable UI components (buttons, inputs, dialogs, drawers, tables, tabs,
+badges, toasts, tooltips, and form controls) are built from scratch. No
+shadcn/ui, Material UI, Ant Design, Chakra, Mantine, or DaisyUI is used.
+
+## Design system
+
+Tokens are defined in `client/app/globals.css` and exposed through Tailwind v4
+utilities:
+
+| Token       | Value     | Utility examples          |
+| ----------- | --------- | ------------------------- |
+| Primary     | `#334B3B` | `bg-primary`, `text-primary` |
+| Secondary   | `#687D68` | `text-secondary`          |
+| Background  | `#F6F5F0` | `bg-canvas`               |
+| Surface     | `#FFFFFF` | `bg-surface`              |
+| Primary text| `#242B25` | `text-ink`                |
+| Secondary text | `#777D75` | `text-muted`           |
+| Border      | `#E7E7DF` | `border-line`             |
+| Success     | `#38845B` | `text-success`            |
+| Warning     | `#C28A3D` | `text-warning`            |
+| Error       | `#C45D55` | `text-danger`             |
+
+Typography uses Geist Sans with an Inter fallback. Component styles favor
+subtle borders, restrained shadows, 8px control radii, 12px card radii, and a
+consistent 4px spacing rhythm.
+
+## Prototype behavior
+
+- Mock data lives in `client/services/mock/seed.ts`, never inside components.
+- `MockDataProvider` keeps simulated state and persists changes to
+  `localStorage`.
+- `mockApi` implements the future API contract with simulated latency for
+  booking verification and registration submission.
+- Booking tokens, IDs, addresses, and emails are fictional examples.
+- Registration completion never marks a guest as checked in. Arrival
+  confirmation, check-in activation, and check-out are separate staff actions.
+- Static property QR codes initiate booking lookup; they do not grant access.
+
+## Current limitations
+
+- No authentication, authorization, or server-side validation.
+- No real file uploads, payment processing, smart locks, or email/SMS delivery.
+- Identification files are represented by filename metadata only.
+- The Express server is a scaffold and is not used by the frontend yet.
+
+See [`DEVELOPMENT_STATUS.md`](./DEVELOPMENT_STATUS.md) for milestone-level
+progress and [`DEVELOPMENT_REPORT.md`](./DEVELOPMENT_REPORT.md) for the final
+handoff report.

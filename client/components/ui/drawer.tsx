@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/cn";
 
@@ -20,11 +20,13 @@ export function Drawer({
   footer?: React.ReactNode;
 }) {
   const titleId = useId();
+  const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) {
       return;
     }
+    closeRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         onClose();
@@ -70,9 +72,9 @@ export function Drawer({
             ) : null}
           </div>
           <button
+            ref={closeRef}
             type="button"
             onClick={onClose}
-            autoFocus
             aria-label="Close panel"
             className="rounded-md p-1.5 text-muted transition-colors hover:bg-canvas hover:text-ink"
           >

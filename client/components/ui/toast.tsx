@@ -20,12 +20,21 @@ interface ToastItem {
   tone: ToastTone;
 }
 
+type ToastInput = {
+  title: string;
+  description?: string;
+  tone?: ToastTone;
+};
+
+type ToastFn = ((input: ToastInput) => void) & {
+  success: (title: string, options?: { description?: string }) => void;
+  error: (title: string, options?: { description?: string }) => void;
+  info: (title: string, options?: { description?: string }) => void;
+  warning: (title: string, options?: { description?: string }) => void;
+};
+
 interface ToastContextValue {
-  toast: (input: {
-    title: string;
-    description?: string;
-    tone?: ToastTone;
-  }) => void;
+  toast: ToastFn;
   dismiss: (id: number) => void;
 }
 
@@ -95,7 +104,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     setItems((current) => current.filter((item) => item.id !== id));
   }, []);
 
-  const toast = useCallback<ToastContextValue["toast"]>((input) => {
+  const push = useCallback((input: ToastInput) => {
     setItems((current) => [
       ...current.slice(-3),
       {
@@ -106,6 +115,21 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       },
     ]);
   }, []);
+
+  const toast = useMemo<ToastFn>(
+    () =>
+      Object.assign(push, {
+        success: (title: string, options?: { description?: string }) =>
+          push({ title, ...options, tone: "success" }),
+        error: (title: string, options?: { description?: string }) =>
+          push({ title, ...options, tone: "error" }),
+        info: (title: string, options?: { description?: string }) =>
+          push({ title, ...options, tone: "info" }),
+        warning: (title: string, options?: { description?: string }) =>
+          push({ title, ...options, tone: "warning" }),
+      }),
+    [push],
+  );
 
   const value = useMemo(() => ({ toast, dismiss }), [toast, dismiss]);
 
