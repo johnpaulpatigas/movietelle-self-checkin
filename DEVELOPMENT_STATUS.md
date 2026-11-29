@@ -1,6 +1,6 @@
 # Development status
 
-Last updated: Phase 3 — administrator dashboard
+Last updated: Phase 4 — guest portal workflows
 
 ## Completed
 
@@ -26,25 +26,35 @@ Last updated: Phase 3 — administrator dashboard
       access, confirm arrival, complete check-out, send reminder
 - [x] Safe time access via mounted `TodayProvider` (required by Next.js 16
       Cache Components)
+- [x] Guest portal shell, booking lookup with React Query validation, and
+      static property QR landing page
+- [x] Five-step guest registration: primary guest, occupants, identification,
+      agreements, review and submit; Zod validation, save/resume drafts,
+      privacy messaging, and submission confirmation
+- [x] Registration/arrival separation surfaced in the UI: submission never
+      checks in a guest; manual access stays locked until release conditions
+      are met
+- [x] Guest self check-out lookup, token flow, departure checklist, and
+      confirmation
 - [x] Verification pipeline: typecheck, oxlint, Biome format check, production
       build
 
 ## Partially implemented
 
-- [ ] Guest portal — design foundation and public entry ready; booking lookup,
-      registration workflow, and check-out flow are next
 - [ ] Check-in queue — dashboard preview and actions implemented; dedicated
       full-page route is next
+- [ ] Reservations — header search links into a detail route that is not yet
+      built
 
 ## Not yet implemented
 
 - Reservations management
+- Check-in and check-out operations pages
 - Calendar and conflict detection
 - Property and room management screens
 - Guest directory and profiles
-- Payment records
-- Staff operations panels
-- Guest self-check-in and self-check-out workflows
+- Payment records and settings screens
+- Staff operations foundation beyond dashboard tasks
 - Express backend integration
 - Automated tests
 - Accessibility audit with assistive technology
@@ -54,4 +64,5 @@ Last updated: Phase 3 — administrator dashboard
 `next.config.ts` enables `cacheComponents`. Calling `new Date()` while
 prerendering a Server Component is rejected by Next.js 16; time-dependent
 values must be generated in client components or behind an appropriate cache
-boundary. Keep this in mind for future Server Components.
+boundary. `TodayProvider` reads the date after mount and components render
+placeholders until it is available.

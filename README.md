@@ -100,6 +100,18 @@ consistent 4px spacing rhythm.
   confirmation, check-in activation, and check-out are separate staff actions.
 - Static property QR codes initiate booking lookup; they do not grant access.
 
+## Guest workflows
+
+- `/check-in` verifies a booking reference and email before revealing any
+  booking details.
+- `/check-in/[token]` runs the five-step registration with React Hook Form,
+  Zod, save/resume drafts in `localStorage`, and a submission confirmation.
+- `/qr/[propertyId]` is a static property QR landing page. It starts a booking
+  lookup and never grants access.
+- `/check-out/[token]` records departure after a two-item checklist.
+- Registration, arrival confirmation, manual access release, and check-out are
+  distinct events. UI validation never replaces server authorization.
+
 ## Current limitations
 
 - No authentication, authorization, or server-side validation.

@@ -1144,9 +1144,25 @@ export function createSeedData(): AppData {
   };
 }
 
-export const demoTokens = reservations.slice(0, 6).map((reservation) => ({
-  token: reservation.token,
-  code: reservation.code,
-  guestName:
-    guests.find((guest) => guest.id === reservation.guestId)?.fullName ?? "",
-}));
+function registrationPriority(status: string): number {
+  return ["not_started", "in_progress"].includes(status) ? 0 : 1;
+}
+
+export const demoTokens = reservations
+  .filter(
+    (reservation) =>
+      !["cancelled", "expired"].includes(reservation.operationalStatus),
+  )
+  .map((reservation) => ({
+    token: reservation.token,
+    code: reservation.code,
+    guestName:
+      guests.find((guest) => guest.id === reservation.guestId)?.fullName ?? "",
+    registrationStatus: reservation.registrationStatus,
+    operationalStatus: reservation.operationalStatus,
+  }))
+  .toSorted(
+    (a, b) =>
+      registrationPriority(a.registrationStatus) -
+      registrationPriority(b.registrationStatus),
+  );

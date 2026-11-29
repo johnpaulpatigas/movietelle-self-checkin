@@ -1,0 +1,896 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useQuery } from "@tanstack/react-query";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CircleAlert,
+  FileCheck2,
+  RotateCcw,
+  ShieldCheck,
+  Trash2,
+  UserPlus,
+} from "lucide-react";
+import { useFieldArray, useForm, useWatch } from "react-hook-form";
+import { AccessStatus } from "@/components/guest/access-status";
+import {
+  buildRegistrationValues,
+  emptyRegistrationValues,
+  registrationSchema,
+  stepFields,
+  stepMeta,
+  toRegistration,
+  type RegistrationFormValues,
+} from "@/components/guest/registration-schema";
+import { StaySummary } from "@/components/guest/stay-summary";
+import { Stepper } from "@/components/guest/stepper";
+import { SubmissionConfirmation } from "@/components/guest/submission-confirmation";
+import { useMockData } from "@/components/providers/mock-data-provider";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/form-controls";
+import { Field } from "@/components/ui/field";
+import { FileDropzone } from "@/components/ui/file-dropzone";
+import { Input, Select, Textarea } from "@/components/ui/input";
+import { mockApi } from "@/services/mock/api";
+
+const idTypes = [
+  "Philippine ID",
+  "Driver's License",
+  "Passport",
+  "Senior Citizen ID",
+  "UMID",
+  "Other valid ID",
+];
+
+function draftKey(token: string) {
+  return `movietelle:registration-draft:${token}`;
+}
+
+function WizardSkeleton() {
+  return (
+    <div className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8">
+      <div className="mx-auto h-8 w-80 animate-pulse rounded-full bg-surface" />
+      <div className="mt-8 h-20 animate-pulse rounded-card bg-surface" />
+      <div className="mt-5 grid gap-5 lg:grid-cols-[1.6fr_1fr]">
+        <div className="h-96 animate-pulse rounded-card bg-surface" />
+        <div className="h-96 animate-pulse rounded-card bg-surface" />
+      </div>
+    </div>
+  );
+}
+
+function InvalidLink() {
+  return (
+    <main className="mx-auto flex min-h-[70vh] w-full max-w-lg flex-col items-center justify-center px-5 text-center">
+      <span className="flex size-12 items-center justify-center rounded-full bg-danger/10 text-danger">
+        <CircleAlert className="size-6" aria-hidden />
+      </span>
+      <h1 className="mt-5 text-2xl font-semibold tracking-[-0.03em] text-ink">
+        This check-in link is not valid
+      </h1>
+      <p className="mt-3 text-sm leading-6 text-muted">
+        The link may have expired or been replaced. Ask the property to issue a
+        fresh booking link, or look up your reservation with your reference and
+        email.
+      </p>
+      <Link
+        href="/check-in"
+        className="mt-6 inline-flex h-9 items-center justify-center rounded-control bg-primary px-4 text-sm font-medium text-white shadow-subtle transition-colors hover:bg-primary-hover"
+      >
+        Look up my booking
+      </Link>
+    </main>
+  );
+}
+
+function ReviewRow({
+  label,
+  value,
+  onEdit,
+}: {
+  label?: string;
+  value?: string;
+  onEdit: () => void;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-4 border-b border-line py-3 last:border-0">
+      <div className="min-w-0">
+        <p className="text-[11px] text-muted">{label}</p>
+        <p className="mt-0.5 break-words text-[13px] text-ink">
+          {value || "—"}
+        </p>
+      </div>
+      <button
+        type="button"
+        onClick={onEdit}
+        className="shrink-0 text-[11px] font-medium text-primary hover:underline"
+      >
+        Edit
+      </button>
+    </div>
+  );
+}
+
+export function RegistrationWizard({ token }: { token: string }) {
+  const { data, ready, submitGuestRegistration } = useMockData();
+  const verification = useQuery({
+    queryKey: ["booking", token],
+    queryFn: () => mockApi.getBookingByToken(token),
+    enabled: Boolean(token),
+    retry: false,
+  });
+
+  const reservation = useMemo(
+    () => data.reservations.find((item) => item.token === token),
+    [data.reservations, token],
+  );
+  const guest = useMemo(
+    () => data.guests.find((item) => item.id === reservation?.guestId),
+    [data.guests, reservation?.guestId],
+  );
+  const property = useMemo(
+    () => data.properties.find((item) => item.id === reservation?.propertyId),
+    [data.properties, reservation?.propertyId],
+  );
+  const room = useMemo(
+    () => data.rooms.find((item) => item.id === reservation?.roomId),
+    [data.rooms, reservation?.roomId],
+  );
+  const existingRegistration = useMemo(
+    () =>
+      data.registrations.find((item) => item.reservationId === reservation?.id),
+    [data.registrations, reservation?.id],
+  );
+
+  const form = useForm<RegistrationFormValues>({
+    resolver: zodResolver(registrationSchema),
+    mode: "onBlur",
+    defaultValues: emptyRegistrationValues(),
+  });
+  const {
+    control,
+    register,
+    setValue,
+    reset,
+    trigger,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = form;
+  const values = useWatch({ control });
+  const { fields, append, remove } = useFieldArray({
+    control,
+    name: "occupants",
+  });
+
+  const [step, setStep] = useState(0);
+  const [initialized, setInitialized] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    if (!ready || !reservation || !guest) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      let initial = buildRegistrationValues({
+        guest,
+        reservation,
+        registration: existingRegistration,
+      });
+      try {
+        const raw = window.localStorage.getItem(draftKey(token));
+        if (raw) {
+          const draft = JSON.parse(raw) as Partial<RegistrationFormValues>;
+          initial = {
+            primaryGuest: { ...initial.primaryGuest, ...draft.primaryGuest },
+            occupants: Array.isArray(draft.occupants)
+              ? draft.occupants
+              : initial.occupants,
+            identification: {
+              ...initial.identification,
+              ...draft.identification,
+            },
+            agreements: { ...initial.agreements, ...draft.agreements },
+          };
+        }
+      } catch {
+        // Ignore an unreadable draft and continue with server-side values.
+      }
+      reset(initial);
+      setInitialized(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [ready, reservation, guest, existingRegistration, token, reset]);
+
+  useEffect(() => {
+    if (!initialized || submitted) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      try {
+        window.localStorage.setItem(draftKey(token), JSON.stringify(values));
+      } catch {
+        // Storage may be unavailable; the in-memory form still works.
+      }
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [values, initialized, submitted, token]);
+
+  const goNext = useCallback(async () => {
+    const fieldsToValidate = stepFields[step];
+    const valid =
+      fieldsToValidate.length === 0 || (await trigger(fieldsToValidate));
+    if (valid) {
+      setStep((current) => Math.min(current + 1, stepMeta.length - 1));
+    }
+  }, [step, trigger]);
+
+  const startOver = useCallback(() => {
+    try {
+      window.localStorage.removeItem(draftKey(token));
+    } catch {
+      // Storage may be unavailable; reset the in-memory form regardless.
+    }
+    if (guest && reservation) {
+      reset(buildRegistrationValues({ guest, reservation }));
+    } else {
+      reset(emptyRegistrationValues());
+    }
+    setStep(0);
+  }, [token, guest, reservation, reset]);
+
+  const onSubmit = handleSubmit(async (formValues) => {
+    if (!reservation) {
+      return;
+    }
+    await submitGuestRegistration(
+      toRegistration({
+        values: formValues,
+        reservation,
+        token,
+        existingId: existingRegistration?.id,
+      }),
+    );
+    try {
+      window.localStorage.removeItem(draftKey(token));
+    } catch {
+      // Storage may be unavailable; submission already succeeded.
+    }
+    setSubmitted(true);
+  });
+
+  if (verification.isPending || !ready) {
+    return <WizardSkeleton />;
+  }
+  if (
+    verification.isError ||
+    !verification.data ||
+    !reservation ||
+    !guest ||
+    !property ||
+    !room
+  ) {
+    return <InvalidLink />;
+  }
+
+  const alreadySubmitted = ["submitted", "under_review", "approved"].includes(
+    reservation.registrationStatus,
+  );
+
+  if (submitted || alreadySubmitted) {
+    return (
+      <main className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8 sm:py-14">
+        <SubmissionConfirmation
+          data={data}
+          reservation={reservation}
+          property={property}
+          room={room}
+          guestName={guest.fullName}
+          email={values.primaryGuest?.email || guest.email}
+        />
+      </main>
+    );
+  }
+
+  if (!initialized) {
+    return <WizardSkeleton />;
+  }
+
+  const meta = stepMeta[step];
+  const identification =
+    values.identification ?? emptyRegistrationValues().identification;
+
+  return (
+    <main className="mx-auto w-full max-w-5xl px-5 py-8 sm:px-8 sm:py-12">
+      <div className="mb-7 text-center">
+        <p className="mb-2 text-[11px] font-semibold tracking-[0.14em] text-primary uppercase">
+          Guest registration
+        </p>
+        <h1 className="text-balance text-2xl font-semibold tracking-[-0.03em] text-ink sm:text-3xl">
+          Complete your pre-arrival form
+        </h1>
+        <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-muted">
+          {reservation.code} · {property.name}. Your progress is saved
+          automatically on this device.
+        </p>
+      </div>
+
+      <Card className="mb-5 px-5 py-5 sm:px-7">
+        <Stepper
+          current={step}
+          onSelect={(target) => {
+            if (target < step) {
+              setStep(target);
+            }
+          }}
+        />
+      </Card>
+
+      <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
+        <Card className="overflow-hidden">
+          <div className="border-b border-line px-5 py-5 sm:px-7">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-medium text-muted">
+                  Step {step + 1} of {stepMeta.length}
+                </p>
+                <h2 className="mt-1 text-lg font-semibold tracking-[-0.02em] text-ink">
+                  {meta.title}
+                </h2>
+                <p className="mt-1 text-xs leading-5 text-muted">
+                  {meta.description}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={startOver}
+                className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[11px] text-muted transition-colors hover:bg-canvas hover:text-ink"
+              >
+                <RotateCcw className="size-3.5" aria-hidden />
+                Start over
+              </button>
+            </div>
+          </div>
+
+          <form onSubmit={onSubmit} noValidate className="px-5 py-6 sm:px-7">
+            {step === 0 ? (
+              <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
+                <Field
+                  label="Full name"
+                  htmlFor="pg-fullName"
+                  required
+                  error={errors.primaryGuest?.fullName?.message}
+                  hint="As shown on your ID"
+                  className="sm:col-span-2"
+                >
+                  <Input
+                    id="pg-fullName"
+                    placeholder="Juan Dela Cruz"
+                    autoComplete="name"
+                    invalid={Boolean(errors.primaryGuest?.fullName)}
+                    {...register("primaryGuest.fullName")}
+                  />
+                </Field>
+                <Field
+                  label="Email address"
+                  htmlFor="pg-email"
+                  required
+                  error={errors.primaryGuest?.email?.message}
+                >
+                  <Input
+                    id="pg-email"
+                    type="email"
+                    placeholder="juan@example.com"
+                    autoComplete="email"
+                    invalid={Boolean(errors.primaryGuest?.email)}
+                    {...register("primaryGuest.email")}
+                  />
+                </Field>
+                <Field
+                  label="Mobile number"
+                  htmlFor="pg-phone"
+                  required
+                  error={errors.primaryGuest?.phone?.message}
+                  hint="Include country code"
+                >
+                  <Input
+                    id="pg-phone"
+                    type="tel"
+                    placeholder="+63 917 000 1234"
+                    autoComplete="tel"
+                    invalid={Boolean(errors.primaryGuest?.phone)}
+                    {...register("primaryGuest.phone")}
+                  />
+                </Field>
+                <Field
+                  label="Home address"
+                  htmlFor="pg-address"
+                  required
+                  error={errors.primaryGuest?.address?.message}
+                  className="sm:col-span-2"
+                >
+                  <Input
+                    id="pg-address"
+                    placeholder="Street address, barangay, building"
+                    autoComplete="street-address"
+                    invalid={Boolean(errors.primaryGuest?.address)}
+                    {...register("primaryGuest.address")}
+                  />
+                </Field>
+                <Field
+                  label="City"
+                  htmlFor="pg-city"
+                  required
+                  error={errors.primaryGuest?.city?.message}
+                >
+                  <Input
+                    id="pg-city"
+                    placeholder="Makati City"
+                    autoComplete="address-level2"
+                    invalid={Boolean(errors.primaryGuest?.city)}
+                    {...register("primaryGuest.city")}
+                  />
+                </Field>
+                <Field
+                  label="Country"
+                  htmlFor="pg-country"
+                  required
+                  error={errors.primaryGuest?.country?.message}
+                >
+                  <Input
+                    id="pg-country"
+                    placeholder="Philippines"
+                    autoComplete="country-name"
+                    invalid={Boolean(errors.primaryGuest?.country)}
+                    {...register("primaryGuest.country")}
+                  />
+                </Field>
+                <Field
+                  label="Emergency contact"
+                  htmlFor="pg-emergency"
+                  required
+                  error={errors.primaryGuest?.emergencyContact?.message}
+                  hint="Someone we can call during your stay"
+                  className="sm:col-span-2"
+                >
+                  <Input
+                    id="pg-emergency"
+                    type="tel"
+                    placeholder="+63 917 000 0000"
+                    invalid={Boolean(errors.primaryGuest?.emergencyContact)}
+                    {...register("primaryGuest.emergencyContact")}
+                  />
+                </Field>
+              </div>
+            ) : null}
+
+            {step === 1 ? (
+              <div className="space-y-4">
+                {fields.length === 0 ? (
+                  <div className="rounded-control border border-dashed border-line bg-canvas/40 px-5 py-8 text-center">
+                    <UserPlus
+                      className="mx-auto size-5 text-muted"
+                      aria-hidden
+                    />
+                    <p className="mt-3 text-sm font-medium text-ink">
+                      Travelling alone?
+                    </p>
+                    <p className="mt-1 text-xs leading-5 text-muted">
+                      You can continue — an empty occupant list is valid.
+                    </p>
+                  </div>
+                ) : null}
+                {fields.map((field, index) => (
+                  <div
+                    key={field.id}
+                    className="rounded-control border border-line bg-canvas/30 p-4"
+                  >
+                    <div className="mb-4 flex items-center justify-between">
+                      <p className="text-[13px] font-semibold text-ink">
+                        Occupant {index + 1}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => remove(index)}
+                        className="flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] text-danger transition-colors hover:bg-danger/8"
+                      >
+                        <Trash2 className="size-3.5" aria-hidden />
+                        Remove
+                      </button>
+                    </div>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <Field
+                        label="Full name"
+                        htmlFor={`occ-${index}-name`}
+                        required
+                        error={errors.occupants?.[index]?.fullName?.message}
+                      >
+                        <Input
+                          id={`occ-${index}-name`}
+                          placeholder="Maria Santos"
+                          invalid={Boolean(errors.occupants?.[index]?.fullName)}
+                          {...register(`occupants.${index}.fullName`)}
+                        />
+                      </Field>
+                      <Field
+                        label="Relationship"
+                        htmlFor={`occ-${index}-relationship`}
+                        required
+                        error={errors.occupants?.[index]?.relationship?.message}
+                      >
+                        <Input
+                          id={`occ-${index}-relationship`}
+                          placeholder="Partner, sibling, friend…"
+                          invalid={Boolean(
+                            errors.occupants?.[index]?.relationship,
+                          )}
+                          {...register(`occupants.${index}.relationship`)}
+                        />
+                      </Field>
+                    </div>
+                  </div>
+                ))}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    append({
+                      id: `occ-${Date.now()}-${fields.length}`,
+                      fullName: "",
+                      relationship: "",
+                    })
+                  }
+                >
+                  <UserPlus className="size-3.5" aria-hidden />
+                  Add an occupant
+                </Button>
+              </div>
+            ) : null}
+
+            {step === 2 ? (
+              <div className="space-y-5">
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <Field
+                    label="Type of ID"
+                    htmlFor="id-type"
+                    required
+                    error={errors.identification?.type?.message}
+                  >
+                    <Select
+                      id="id-type"
+                      placeholder="Select an ID type"
+                      invalid={Boolean(errors.identification?.type)}
+                      {...register("identification.type")}
+                    >
+                      {idTypes.map((type) => (
+                        <option key={type} value={type}>
+                          {type}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <Field
+                    label="ID number"
+                    htmlFor="id-number"
+                    required
+                    error={errors.identification?.number?.message}
+                    hint="Masked locally in this prototype"
+                  >
+                    <Input
+                      id="id-number"
+                      inputMode="numeric"
+                      placeholder="Enter ID number"
+                      invalid={Boolean(errors.identification?.number)}
+                      {...register("identification.number")}
+                    />
+                  </Field>
+                </div>
+                <Field
+                  label="Photo or scan of your ID"
+                  required
+                  error={errors.identification?.documentName?.message}
+                >
+                  <FileDropzone
+                    value={identification.documentName}
+                    onChange={(file) =>
+                      setValue(
+                        "identification.documentName",
+                        file?.name ?? "",
+                        {
+                          shouldValidate: true,
+                          shouldDirty: true,
+                        },
+                      )
+                    }
+                  />
+                </Field>
+                <Field
+                  label="Notes for staff (optional)"
+                  htmlFor="id-notes"
+                  error={errors.identification?.notes?.message}
+                >
+                  <Textarea
+                    id="id-notes"
+                    placeholder="Anything we should know about your ID?"
+                    invalid={Boolean(errors.identification?.notes)}
+                    {...register("identification.notes")}
+                  />
+                </Field>
+                <div className="flex items-start gap-2.5 rounded-control border border-primary/15 bg-primary/5 p-4">
+                  <ShieldCheck
+                    className="mt-0.5 size-4 shrink-0 text-primary"
+                    aria-hidden
+                  />
+                  <div>
+                    <p className="text-[13px] font-medium text-ink">
+                      Your ID stays private
+                    </p>
+                    <p className="mt-1 text-xs leading-5 text-muted">
+                      Only assigned staff can review this document, and only to
+                      verify your registration. It is never shared with other
+                      guests. In this prototype the filename is stored locally
+                      in your browser — no file is uploaded.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ) : null}
+
+            {step === 3 ? (
+              <div className="space-y-4">
+                {property.houseRules.length ? (
+                  <div className="rounded-control border border-line bg-canvas/40 p-4">
+                    <p className="text-xs font-semibold text-ink">
+                      House rules at {property.name}
+                    </p>
+                    <ul className="mt-2 space-y-1.5 text-xs leading-5 text-muted">
+                      {property.houseRules.map((rule) => (
+                        <li key={rule}>• {rule}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+                {[
+                  {
+                    key: "houseRules" as const,
+                    label: "I have read and accept the house rules.",
+                    description:
+                      "Including quiet hours, occupancy, and smoking policies.",
+                  },
+                  {
+                    key: "propertyPolicies" as const,
+                    label: "I accept the property policies.",
+                    description:
+                      "Covering check-in/out times, damages, and cancellations.",
+                  },
+                  {
+                    key: "terms" as const,
+                    label: "I agree to the terms of stay.",
+                    description:
+                      "I confirm the information in this form is accurate.",
+                  },
+                  {
+                    key: "privacy" as const,
+                    label: "I acknowledge the privacy notice.",
+                    description:
+                      "My details are processed only for this reservation.",
+                  },
+                ].map((item) => (
+                  <div key={item.key}>
+                    <Checkbox
+                      id={`agreement-${item.key}`}
+                      label={item.label}
+                      description={item.description}
+                      {...register(`agreements.${item.key}`)}
+                    />
+                    {errors.agreements?.[item.key]?.message ? (
+                      <p role="alert" className="mt-1 pl-6 text-xs text-danger">
+                        {errors.agreements[item.key]?.message}
+                      </p>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            ) : null}
+
+            {step === 4 ? (
+              <div className="space-y-5">
+                <div className="rounded-control border border-line">
+                  <div className="flex items-center justify-between border-b border-line bg-canvas/50 px-4 py-2.5">
+                    <p className="text-xs font-semibold text-ink">
+                      Primary guest
+                    </p>
+                  </div>
+                  <div className="px-4">
+                    <ReviewRow
+                      label="Full name"
+                      value={values.primaryGuest?.fullName ?? ""}
+                      onEdit={() => setStep(0)}
+                    />
+                    <ReviewRow
+                      label="Email"
+                      value={values.primaryGuest?.email ?? ""}
+                      onEdit={() => setStep(0)}
+                    />
+                    <ReviewRow
+                      label="Mobile"
+                      value={values.primaryGuest?.phone ?? ""}
+                      onEdit={() => setStep(0)}
+                    />
+                    <ReviewRow
+                      label="Address"
+                      value={`${values.primaryGuest?.address ?? ""}, ${values.primaryGuest?.city ?? ""}, ${values.primaryGuest?.country ?? ""}`}
+                      onEdit={() => setStep(0)}
+                    />
+                    <ReviewRow
+                      label="Emergency contact"
+                      value={values.primaryGuest?.emergencyContact ?? ""}
+                      onEdit={() => setStep(0)}
+                    />
+                  </div>
+                </div>
+
+                <div className="rounded-control border border-line">
+                  <div className="flex items-center justify-between border-b border-line bg-canvas/50 px-4 py-2.5">
+                    <p className="text-xs font-semibold text-ink">Occupants</p>
+                    <button
+                      type="button"
+                      onClick={() => setStep(1)}
+                      className="text-[11px] font-medium text-primary hover:underline"
+                    >
+                      Edit
+                    </button>
+                  </div>
+                  <div className="px-4">
+                    {values.occupants?.length ? (
+                      values.occupants.map((occupant) => (
+                        <ReviewRow
+                          key={occupant.id}
+                          label={occupant.relationship}
+                          value={occupant.fullName}
+                          onEdit={() => setStep(1)}
+                        />
+                      ))
+                    ) : (
+                      <p className="py-3 text-xs text-muted">
+                        No additional occupants.
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="rounded-control border border-line">
+                  <div className="flex items-center justify-between border-b border-line bg-canvas/50 px-4 py-2.5">
+                    <p className="text-xs font-semibold text-ink">
+                      Identification
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setStep(2)}
+                      className="text-[11px] font-medium text-primary hover:underline"
+                    >
+                      Edit
+                    </button>
+                  </div>
+                  <div className="px-4">
+                    <ReviewRow
+                      label="ID type"
+                      value={identification.type}
+                      onEdit={() => setStep(2)}
+                    />
+                    <ReviewRow
+                      label="ID number"
+                      value={identification.number}
+                      onEdit={() => setStep(2)}
+                    />
+                    <ReviewRow
+                      label="Document"
+                      value={identification.documentName}
+                      onEdit={() => setStep(2)}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-2.5 rounded-control border border-warning/25 bg-warning/8 p-4">
+                  <FileCheck2
+                    className="mt-0.5 size-4 shrink-0 text-warning"
+                    aria-hidden
+                  />
+                  <p className="text-xs leading-5 text-ink">
+                    By submitting, you confirm all agreements from the previous
+                    step and that the information above is accurate. Submission
+                    does <strong>not</strong> check you in.
+                  </p>
+                </div>
+              </div>
+            ) : null}
+
+            <div className="mt-7 flex items-center justify-between gap-3 border-t border-line pt-5">
+              {step > 0 ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setStep((current) => current - 1)}
+                >
+                  <ArrowLeft className="size-3.5" aria-hidden />
+                  Back
+                </Button>
+              ) : (
+                <span className="text-[11px] text-muted">
+                  <ShieldCheck
+                    className="mr-1 inline size-3.5 text-success"
+                    aria-hidden
+                  />
+                  Secure draft
+                </span>
+              )}
+              {step < stepMeta.length - 1 ? (
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  onClick={goNext}
+                >
+                  Continue
+                  <ArrowRight className="size-3.5" aria-hidden />
+                </Button>
+              ) : (
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="sm"
+                  loading={isSubmitting}
+                >
+                  {isSubmitting ? "Submitting…" : "Submit registration"}
+                  {!isSubmitting ? (
+                    <ArrowRight className="size-3.5" aria-hidden />
+                  ) : null}
+                </Button>
+              )}
+            </div>
+          </form>
+        </Card>
+
+        <div className="flex flex-col gap-5">
+          <StaySummary
+            reservation={reservation}
+            property={property}
+            room={room}
+            guestName={guest.fullName}
+            compact
+          />
+          <AccessStatus data={data} reservation={reservation} />
+          <Card className="p-5">
+            <div className="flex items-center gap-2 text-primary">
+              <ShieldCheck className="size-4" aria-hidden />
+              <h3 className="text-sm font-semibold text-ink">Need help?</h3>
+            </div>
+            <p className="mt-2 text-xs leading-6 text-muted">
+              {property.managerName} is your property manager. Reach them at{" "}
+              <span className="font-medium text-ink">
+                {property.managerPhone}
+              </span>{" "}
+              if you cannot find your booking or need assistance on arrival.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              <Badge tone="neutral">Self check-in</Badge>
+              <Badge tone="neutral">Manual access</Badge>
+              <Badge tone="neutral">No smart lock</Badge>
+            </div>
+          </Card>
+        </div>
+      </div>
+
+      <p className="mt-6 text-center text-[11px] text-muted">
+        Protected by booking-token verification · UI validation never replaces
+        server authorization
+      </p>
+    </main>
+  );
+}

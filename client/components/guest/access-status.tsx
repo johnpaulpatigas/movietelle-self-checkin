@@ -1,0 +1,106 @@
+"use client";
+
+import { CircleAlert, Info, KeyRound, Lock, ShieldCheck } from "lucide-react";
+import { useToday } from "@/hooks/use-today";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { accessEligibility } from "@/services/selectors";
+import { humanize } from "@/lib/format";
+import type { AppData, Reservation } from "@/types/domain";
+
+export function AccessStatus({
+  data,
+  reservation,
+}: {
+  data: AppData;
+  reservation: Reservation;
+}) {
+  const today = useToday();
+  const unlocked = Boolean(reservation.accessReleasedAt);
+  const eligibility = accessEligibility(
+    data,
+    reservation,
+    today || reservation.checkIn,
+  );
+  const property = data.properties.find(
+    (item) => item.id === reservation.propertyId,
+  );
+
+  return (
+    <Card className="overflow-hidden">
+      <div className="flex items-center justify-between border-b border-line bg-canvas/50 px-5 py-4">
+        <div className="flex items-center gap-2">
+          {unlocked ? (
+            <KeyRound className="size-4 text-success" aria-hidden />
+          ) : (
+            <Lock className="size-4 text-muted" aria-hidden />
+          )}
+          <h3 className="text-sm font-semibold text-ink">Manual room access</h3>
+        </div>
+        <Badge tone={unlocked ? "success" : "neutral"}>
+          {unlocked ? "Unlocked" : "Locked"}
+        </Badge>
+      </div>
+
+      {unlocked && property ? (
+        <div className="divide-y divide-line">
+          {property.accessInstructions.map((instruction) => (
+            <div key={instruction.id} className="px-5 py-4">
+              <div className="flex items-center gap-2">
+                <span className="rounded-full bg-primary/8 px-2 py-0.5 text-[10px] font-medium text-primary">
+                  {humanize(instruction.type)}
+                </span>
+                <p className="text-[13px] font-medium text-ink">
+                  {instruction.label}
+                </p>
+              </div>
+              <p className="mt-2 text-xs leading-6 text-muted">
+                {instruction.details}
+              </p>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="px-5 py-5">
+          <div className="flex items-start gap-2.5 rounded-control border border-warning/25 bg-warning/8 p-3.5">
+            <CircleAlert
+              className="mt-0.5 size-4 shrink-0 text-warning"
+              aria-hidden
+            />
+            <div>
+              <p className="text-[13px] font-medium text-ink">
+                Access is still locked
+              </p>
+              <p className="mt-1 text-xs leading-5 text-muted">
+                Room access is released only after staff review your ID and all
+                booking conditions are satisfied.
+              </p>
+            </div>
+          </div>
+          <ul className="mt-4 space-y-2 text-xs leading-5 text-muted">
+            {eligibility.reasons.map((reason) => (
+              <li key={reason} className="flex items-start gap-2">
+                <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-line" />
+                {reason}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div className="flex items-start gap-2 border-t border-line bg-canvas/40 px-5 py-3.5 text-[11px] leading-5 text-muted">
+        <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+        <p>
+          Submitting this form is{" "}
+          <strong className="font-semibold text-ink">not</strong> the same as
+          checking in. A staff member must confirm your arrival before you enter
+          the unit. Static property QR codes never grant access.
+        </p>
+      </div>
+      <div className="flex items-center gap-1.5 border-t border-line px-5 py-3 text-[11px] text-muted">
+        <ShieldCheck className="size-3.5 text-success" aria-hidden />
+        Manual access only · no smart lock integration in this prototype
+      </div>
+    </Card>
+  );
+}

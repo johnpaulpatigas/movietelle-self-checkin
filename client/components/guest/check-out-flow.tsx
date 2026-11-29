@@ -1,0 +1,333 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useQuery } from "@tanstack/react-query";
+import {
+  CircleAlert,
+  CircleCheck,
+  Clock3,
+  KeyRound,
+  LogOut,
+  ShieldCheck,
+} from "lucide-react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { StaySummary } from "@/components/guest/stay-summary";
+import { useMockData } from "@/components/providers/mock-data-provider";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/form-controls";
+import { Field } from "@/components/ui/field";
+import { Textarea } from "@/components/ui/input";
+import { useToast } from "@/components/ui/toast";
+import { formatDateTime } from "@/lib/dates";
+import { mockApi } from "@/services/mock/api";
+
+const checkoutSchema = z.object({
+  belongings: z.boolean().refine((value) => value === true, {
+    message: "Confirm you have taken all personal belongings.",
+  }),
+  inventory: z.boolean().refine((value) => value === true, {
+    message: "Confirm the unit is left in reasonable condition.",
+  }),
+  notes: z.string().max(500, "Keep notes under 500 characters."),
+});
+
+type CheckoutValues = z.infer<typeof checkoutSchema>;
+
+const linkButton =
+  "inline-flex h-9 items-center justify-center gap-2 rounded-control border border-line bg-surface px-3.5 text-xs font-medium text-ink transition-colors hover:bg-canvas";
+
+export function CheckOutFlow({ token }: { token: string }) {
+  const { data, ready, completeCheckout } = useMockData();
+  const { toast } = useToast();
+  const verification = useQuery({
+    queryKey: ["booking", token],
+    queryFn: () => mockApi.getBookingByToken(token),
+    enabled: Boolean(token),
+    retry: false,
+  });
+
+  const reservation = useMemo(
+    () => data.reservations.find((item) => item.token === token),
+    [data.reservations, token],
+  );
+  const guest = useMemo(
+    () => data.guests.find((item) => item.id === reservation?.guestId),
+    [data.guests, reservation?.guestId],
+  );
+  const property = useMemo(
+    () => data.properties.find((item) => item.id === reservation?.propertyId),
+    [data.properties, reservation?.propertyId],
+  );
+  const room = useMemo(
+    () => data.rooms.find((item) => item.id === reservation?.roomId),
+    [data.rooms, reservation?.roomId],
+  );
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<CheckoutValues>({
+    resolver: zodResolver(checkoutSchema),
+    mode: "onBlur",
+    defaultValues: { belongings: false, inventory: false, notes: "" },
+  });
+  const [done, setDone] = useState(false);
+
+  const onSubmit = handleSubmit(async (_values) => {
+    if (!reservation) {
+      return;
+    }
+    completeCheckout(reservation.id);
+    toast.success("Check-out confirmed", {
+      description:
+        "Your departure has been recorded. Staff will verify the unit.",
+    });
+    setDone(true);
+  });
+
+  const resetLink = useCallback(() => {
+    try {
+      window.localStorage.removeItem(`movietelle:registration-draft:${token}`);
+    } catch {
+      // Storage may be unavailable; nothing else to clear.
+    }
+  }, [token]);
+
+  useEffect(() => {
+    if (done) {
+      resetLink();
+    }
+  }, [done, resetLink]);
+
+  if (verification.isPending || !ready) {
+    return (
+      <div className="mx-auto max-w-5xl px-5 py-12 sm:px-8">
+        <div className="h-96 animate-pulse rounded-card bg-surface" />
+      </div>
+    );
+  }
+
+  if (verification.isError || !reservation || !guest || !property || !room) {
+    return (
+      <main className="mx-auto flex min-h-[60vh] w-full max-w-lg flex-col items-center justify-center px-5 text-center">
+        <span className="flex size-12 items-center justify-center rounded-full bg-danger/10 text-danger">
+          <CircleAlert className="size-6" aria-hidden />
+        </span>
+        <h1 className="mt-5 text-2xl font-semibold tracking-[-0.03em] text-ink">
+          We couldn&apos;t find that check-out link
+        </h1>
+        <p className="mt-3 text-sm leading-6 text-muted">
+          Use the link in your booking confirmation or look up your reservation
+          with your reference and email.
+        </p>
+        <Link
+          href="/check-out"
+          className={`${linkButton} mt-6 bg-primary text-white hover:bg-primary-hover`}
+        >
+          Look up my booking
+        </Link>
+      </main>
+    );
+  }
+
+  const checkedOut = done || reservation.operationalStatus === "checked_out";
+  const canCheckOut = reservation.operationalStatus === "checked_in";
+
+  if (checkedOut) {
+    return (
+      <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-8 sm:py-14">
+        <Card className="overflow-hidden">
+          <div className="flex flex-col items-center px-5 py-10 text-center sm:px-10">
+            <span className="flex size-14 items-center justify-center rounded-full bg-success/12 text-success">
+              <CircleCheck className="size-7" aria-hidden />
+            </span>
+            <Badge tone="success" className="mt-5">
+              Checked out
+            </Badge>
+            <h1 className="mt-4 text-2xl font-semibold tracking-[-0.03em] text-ink sm:text-3xl">
+              Thank you for staying with us.
+            </h1>
+            <p className="mt-3 max-w-lg text-sm leading-6 text-muted">
+              Your departure for {property.name} has been recorded. Housekeeping
+              will verify the unit and a staff member will confirm final
+              inventory.
+            </p>
+            {reservation.checkedOutAt ? (
+              <p className="mt-4 flex items-center gap-1.5 text-xs text-muted">
+                <Clock3 className="size-3.5" aria-hidden />
+                Recorded {formatDateTime(reservation.checkedOutAt)}
+              </p>
+            ) : null}
+            <div className="mt-6 flex flex-wrap justify-center gap-2">
+              <Link href="/check-in" className={linkButton}>
+                Back to guest portal
+              </Link>
+              <Link href="/dashboard" className={linkButton}>
+                Staff workspace
+              </Link>
+            </div>
+          </div>
+          <div className="flex items-start gap-2.5 border-t border-line bg-canvas/40 px-5 py-4 text-xs leading-6 text-muted sm:px-10">
+            <KeyRound
+              className="mt-1 size-4 shrink-0 text-primary"
+              aria-hidden
+            />
+            <p>
+              Manual access details remain visible for your records. In a live
+              deployment, access would be revoked at check-out by the server.
+            </p>
+          </div>
+        </Card>
+      </main>
+    );
+  }
+
+  return (
+    <main className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8 sm:py-14">
+      <div className="mb-7 text-center">
+        <p className="mb-2 text-[11px] font-semibold tracking-[0.14em] text-primary uppercase">
+          Self check-out
+        </p>
+        <h1 className="text-balance text-2xl font-semibold tracking-[-0.03em] text-ink sm:text-3xl">
+          Ready to check out, {guest.fullName.split(" ")[0]}?
+        </h1>
+        <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-muted">
+          Confirm a few details and your departure will be recorded. Check-out
+          is a separate event from your earlier registration and check-in.
+        </p>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+        <Card className="overflow-hidden">
+          <div className="border-b border-line px-5 py-5 sm:px-7">
+            <div className="flex items-center gap-2 text-primary">
+              <LogOut className="size-4" aria-hidden />
+              <h2 className="text-sm font-semibold text-ink">
+                Departure checklist
+              </h2>
+            </div>
+            <p className="mt-2 text-xs leading-5 text-muted">
+              {property.name} · {room.name} · {reservation.code}
+            </p>
+          </div>
+          {canCheckOut ? (
+            <form
+              onSubmit={onSubmit}
+              noValidate
+              className="space-y-5 px-5 py-6 sm:px-7"
+            >
+              <div className="space-y-3">
+                <div>
+                  <Checkbox
+                    id="checkout-belongings"
+                    label="I have taken all personal belongings."
+                    description="Lost items found after check-out are handled by the property."
+                    {...register("belongings")}
+                  />
+                  {errors.belongings?.message ? (
+                    <p role="alert" className="mt-1 pl-6 text-xs text-danger">
+                      {errors.belongings.message}
+                    </p>
+                  ) : null}
+                </div>
+                <div>
+                  <Checkbox
+                    id="checkout-inventory"
+                    label="The unit is left in reasonable condition."
+                    description="Normal use is expected; report damage in the notes below."
+                    {...register("inventory")}
+                  />
+                  {errors.inventory?.message ? (
+                    <p role="alert" className="mt-1 pl-6 text-xs text-danger">
+                      {errors.inventory.message}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+              <Field
+                label="Notes for staff (optional)"
+                htmlFor="checkout-notes"
+                error={errors.notes?.message}
+                hint="Mention damaged items, lost keys, or anything we should know."
+              >
+                <Textarea
+                  id="checkout-notes"
+                  placeholder="Everything is in order."
+                  {...register("notes")}
+                />
+              </Field>
+              <div className="flex items-start gap-2.5 rounded-control border border-primary/15 bg-primary/5 p-4">
+                <ShieldCheck
+                  className="mt-0.5 size-4 shrink-0 text-primary"
+                  aria-hidden
+                />
+                <p className="text-xs leading-5 text-muted">
+                  This records your departure in the prototype. A real property
+                  would verify inventory before finalizing check-out.
+                </p>
+              </div>
+              <div className="flex items-center justify-end gap-3 border-t border-line pt-5">
+                <Link href="/check-in" className={linkButton}>
+                  Cancel
+                </Link>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="sm"
+                  loading={isSubmitting}
+                >
+                  {isSubmitting ? "Confirming…" : "Confirm check-out"}
+                  {!isSubmitting ? (
+                    <LogOut className="size-3.5" aria-hidden />
+                  ) : null}
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <div className="px-5 py-6 sm:px-7">
+              <div className="flex items-start gap-2.5 rounded-control border border-warning/25 bg-warning/8 p-4">
+                <CircleAlert
+                  className="mt-0.5 size-4 shrink-0 text-warning"
+                  aria-hidden
+                />
+                <div>
+                  <p className="text-[13px] font-medium text-ink">
+                    You are not checked in yet
+                  </p>
+                  <p className="mt-1 text-xs leading-5 text-muted">
+                    Check-out becomes available after staff confirm your
+                    arrival. Your current status is{" "}
+                    <strong className="font-semibold text-ink">
+                      {reservation.operationalStatus.replaceAll("_", " ")}
+                    </strong>
+                    .
+                  </p>
+                </div>
+              </div>
+              <Link
+                href={`/check-in/${reservation.token}`}
+                className={`${linkButton} mt-5 bg-primary text-white hover:bg-primary-hover`}
+              >
+                Go to my registration
+              </Link>
+            </div>
+          )}
+        </Card>
+
+        <StaySummary
+          reservation={reservation}
+          property={property}
+          room={room}
+          guestName={guest.fullName}
+          compact
+        />
+      </div>
+    </main>
+  );
+}

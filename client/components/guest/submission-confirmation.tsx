@@ -1,0 +1,149 @@
+import Link from "next/link";
+import { CircleCheck, Clock3, Mail, ShieldCheck } from "lucide-react";
+import { AccessStatus } from "@/components/guest/access-status";
+import { StaySummary } from "@/components/guest/stay-summary";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import type { AppData, Property, Reservation, Room } from "@/types/domain";
+
+const linkButton =
+  "inline-flex h-9 items-center justify-center gap-2 rounded-control border border-line bg-surface px-3.5 text-xs font-medium text-ink transition-colors hover:bg-canvas";
+
+export function SubmissionConfirmation({
+  data,
+  reservation,
+  property,
+  room,
+  guestName,
+  email,
+}: {
+  data: AppData;
+  reservation: Reservation;
+  property: Property;
+  room: Room;
+  guestName: string;
+  email: string;
+}) {
+  const steps = [
+    { label: "Registration submitted", done: true },
+    {
+      label: "Staff reviews your ID",
+      done: reservation.registrationStatus === "approved",
+    },
+    {
+      label: "Arrival confirmed",
+      done: ["checked_in", "checked_out"].includes(
+        reservation.operationalStatus,
+      ),
+    },
+  ];
+
+  return (
+    <div className="flex flex-col gap-5">
+      <Card className="overflow-hidden">
+        <div className="flex flex-col items-center px-5 py-10 text-center sm:px-10">
+          <span className="flex size-14 items-center justify-center rounded-full bg-success/12 text-success">
+            <CircleCheck className="size-7" aria-hidden />
+          </span>
+          <Badge tone="success" className="mt-5">
+            Registration submitted
+          </Badge>
+          <h1 className="mt-4 text-balance text-2xl font-semibold tracking-[-0.03em] text-ink sm:text-3xl">
+            You&apos;re all set, {guestName.split(" ")[0]}.
+          </h1>
+          <p className="mt-3 max-w-lg text-sm leading-6 text-muted">
+            We received your registration for {property.name}. A staff member
+            will review your ID and release your room access once every
+            condition is satisfied.
+          </p>
+          <div className="mt-4 flex items-start gap-2 rounded-control border border-primary/15 bg-primary/5 px-4 py-3 text-left text-xs leading-5 text-ink">
+            <Clock3
+              className="mt-0.5 size-4 shrink-0 text-primary"
+              aria-hidden
+            />
+            <p>
+              <strong className="font-semibold">
+                You are not checked in yet.
+              </strong>{" "}
+              Registration and check-in are separate events. Arrival is
+              confirmed by staff, never by this form or a QR scan.
+            </p>
+          </div>
+          <div className="mt-6 flex flex-wrap justify-center gap-2">
+            <Link href="/check-in" className={linkButton}>
+              Back to check-in portal
+            </Link>
+            <Link
+              href={`/check-out/${reservation.token}`}
+              className={linkButton}
+            >
+              View check-out details
+            </Link>
+          </div>
+        </div>
+
+        <div className="border-t border-line bg-canvas/40 px-5 py-5 sm:px-10">
+          <div className="mx-auto max-w-xl">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-xs font-semibold text-ink">
+                What happens next
+              </h2>
+              <span className="text-[11px] text-muted">{reservation.code}</span>
+            </div>
+            <ol className="space-y-3">
+              {steps.map((step, index) => (
+                <li
+                  key={step.label}
+                  className="flex items-center gap-3 text-xs"
+                >
+                  <span
+                    className={`flex size-5 items-center justify-center rounded-full text-[10px] font-semibold ${
+                      step.done
+                        ? "bg-success/12 text-success"
+                        : "border border-line bg-surface text-muted"
+                    }`}
+                  >
+                    {step.done ? (
+                      <CircleCheck className="size-3" aria-hidden />
+                    ) : (
+                      index + 1
+                    )}
+                  </span>
+                  <span className={step.done ? "text-ink" : "text-muted"}>
+                    {step.label}
+                  </span>
+                  {!step.done && index === 1 ? (
+                    <Badge tone="warning" className="ml-auto">
+                      In queue
+                    </Badge>
+                  ) : null}
+                </li>
+              ))}
+            </ol>
+            <p className="mt-4 flex items-center gap-2 text-[11px] text-muted">
+              <Mail className="size-3.5" aria-hidden />A confirmation would be
+              sent to {email} in a live deployment.
+            </p>
+          </div>
+        </div>
+      </Card>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <StaySummary
+          reservation={reservation}
+          property={property}
+          room={room}
+          guestName={guestName}
+          compact
+        />
+        <AccessStatus data={data} reservation={reservation} />
+      </div>
+
+      <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-muted">
+        <ShieldCheck className="size-3.5 text-success" aria-hidden />
+        This prototype stores your form locally in this browser. No personal
+        data is transmitted.
+      </p>
+    </div>
+  );
+}
