@@ -72,10 +72,10 @@ function balanceForPayment(
   status: Payment["status"],
   amount: number,
 ): number {
-  if (status === "paid" || status === "refunded") {
-    return 0;
+  if (status === "refunded") {
+    return total;
   }
-  if (status === "partial") {
+  if (status === "paid" || status === "partial") {
     return Math.max(0, total - amount);
   }
   return total;

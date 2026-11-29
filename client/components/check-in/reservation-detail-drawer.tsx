@@ -109,7 +109,16 @@ export function ReservationDetailDrawer({
     today || reservation.checkIn,
   );
   const canMarkUnderReview = reservation.registrationStatus === "submitted";
-  const canApprove = reservation.registrationStatus === "under_review";
+  // Approval is the act that clears the identity-review condition, so that
+  // condition cannot also block the button. Payment and arrival-window gates
+  // still apply before access may be released.
+  const approvalEligibility = accessEligibility(
+    data,
+    { ...reservation, registrationStatus: "approved" },
+    today || reservation.checkIn,
+  );
+  const showApprove = reservation.registrationStatus === "under_review";
+  const canApprove = showApprove && approvalEligibility.allowed;
   const canArrive = reservation.operationalStatus === "ready_for_arrival";
   const canCheckout = reservation.operationalStatus === "checked_in";
 
@@ -141,10 +150,14 @@ export function ReservationDetailDrawer({
               Mark under review
             </Button>
           ) : null}
-          {canApprove ? (
+          {showApprove ? (
             <Button
               variant="secondary"
               size="sm"
+              disabled={!canApprove}
+              title={
+                canApprove ? undefined : approvalEligibility.reasons.join(" ")
+              }
               onClick={() => {
                 approveRegistration(reservation.id);
                 toast.success("Access instructions released", {
@@ -183,7 +196,7 @@ export function ReservationDetailDrawer({
             </Button>
           ) : null}
           {!canMarkUnderReview &&
-          !canApprove &&
+          !showApprove &&
           !canArrive &&
           !canCheckout &&
           !["checked_out", "cancelled", "expired"].includes(

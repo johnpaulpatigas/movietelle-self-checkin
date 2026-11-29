@@ -158,7 +158,7 @@ export function accessEligibility(
   }
   if (
     conditions.requirePaymentCleared &&
-    !["paid", "refunded"].includes(reservation.paymentStatus)
+    reservation.paymentStatus !== "paid"
   ) {
     reasons.push("Payment must be cleared.");
   }

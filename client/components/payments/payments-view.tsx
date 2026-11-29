@@ -444,7 +444,12 @@ export function PaymentsView() {
                 }> = [
                   {
                     label: "Mark paid",
-                    patch: { status: "paid", refundedAmount: 0 },
+                    patch: {
+                      status: "paid",
+                      refundedAmount: 0,
+                      amount:
+                        entry.reservation?.totalAmount ?? entry.payment.amount,
+                    },
                     disabled: entry.payment.status === "paid",
                   },
                   {

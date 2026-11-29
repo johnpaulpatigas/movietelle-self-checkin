@@ -21,9 +21,12 @@ import type {
   CheckInRecord,
   CheckOutRecord,
 } from "@/types/domain";
+import { useToday } from "@/hooks/use-today";
 import { mockApi } from "@/services/mock/api";
 import { createSeedData } from "@/services/mock/seed";
+import { setMockApiData } from "@/services/mock/runtime-state";
 import { applyAction, type DataAction } from "@/services/mock/store";
+import { accessEligibility } from "@/services/selectors";
 
 const STORAGE_KEY = "movietelle:prototype-data:v1";
 
@@ -72,6 +75,7 @@ function activity(
 export function MockDataProvider({ children }: { children: React.ReactNode }) {
   const [data, dispatch] = useReducer(applyAction, undefined, createSeedData);
   const [ready, setReady] = useState(false);
+  const today = useToday();
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -101,6 +105,10 @@ export function MockDataProvider({ children }: { children: React.ReactNode }) {
       // Storage can be unavailable in private browsing; state still works.
     }
   }, [data, ready]);
+
+  useEffect(() => {
+    setMockApiData(data);
+  }, [data]);
 
   const submitGuestRegistration = useCallback(
     async (registration: Registration) => {
@@ -145,29 +153,48 @@ export function MockDataProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const approveRegistration = useCallback((reservationId: string) => {
-    dispatch({
-      type: "registration/review",
-      id: `reg-${reservationId}`,
-      status: "approved",
-      reviewNote: null,
-    });
-    dispatch({
-      type: "reservation/update",
-      id: reservationId,
-      patch: {
-        registrationStatus: "approved",
-        operationalStatus: "ready_for_arrival",
-        accessReleasedAt: now(),
-      },
-      activity: activity(
-        "arrival",
-        "Access instructions released",
-        "Registration approved and manual access details unlocked.",
-        reservationId,
-      ),
-    });
-  }, []);
+  const approveRegistration = useCallback(
+    (reservationId: string) => {
+      const reservation = data.reservations.find(
+        (item) => item.id === reservationId,
+      );
+      if (!reservation || reservation.registrationStatus !== "under_review") {
+        return;
+      }
+      // Approval clears the identity-review condition; other conditions still
+      // have to pass before access can be released.
+      const eligibility = accessEligibility(
+        data,
+        { ...reservation, registrationStatus: "approved" },
+        today || reservation.checkIn,
+      );
+      if (!eligibility.allowed) {
+        return;
+      }
+      dispatch({
+        type: "registration/review",
+        id: `reg-${reservationId}`,
+        status: "approved",
+        reviewNote: null,
+      });
+      dispatch({
+        type: "reservation/update",
+        id: reservationId,
+        patch: {
+          registrationStatus: "approved",
+          operationalStatus: "ready_for_arrival",
+          accessReleasedAt: now(),
+        },
+        activity: activity(
+          "arrival",
+          "Access instructions released",
+          "Registration approved and manual access details unlocked.",
+          reservationId,
+        ),
+      });
+    },
+    [data, today],
+  );
 
   const confirmArrival = useCallback((reservationId: string) => {
     const confirmedAt = now();
@@ -229,7 +256,11 @@ export function MockDataProvider({ children }: { children: React.ReactNode }) {
     dispatch({
       type: "reservation/update",
       id: reservationId,
-      patch: { operationalStatus: "cancelled", bookingStatus: "cancelled" },
+      patch: {
+        operationalStatus: "cancelled",
+        bookingStatus: "cancelled",
+        accessReleasedAt: null,
+      },
       activity: activity(
         "registration",
         "Reservation cancelled",

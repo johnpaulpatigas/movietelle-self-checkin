@@ -4,6 +4,7 @@ import type {
 } from "@/services/contracts";
 import type { Registration, Reservation } from "@/types/domain";
 import { createSeedData } from "./seed";
+import { getMockApiData } from "./runtime-state";
 
 const SIMULATED_LATENCY_MS = 480;
 
@@ -31,7 +32,7 @@ function normalize(value: string): string {
 export const mockApi: MovietelleApi = {
   async verifyBooking({ reference, email, propertyId }) {
     await delay(SIMULATED_LATENCY_MS);
-    const { guests, reservations } = createSeedData();
+    const { guests, reservations } = getMockApiData() ?? createSeedData();
     const guestEmail = (reservation: Reservation) =>
       guests.find((guest) => guest.id === reservation.guestId)?.email ?? "";
     const match = reservations.find(
@@ -54,7 +55,7 @@ export const mockApi: MovietelleApi = {
 
   async getBookingByToken(token) {
     await delay(SIMULATED_LATENCY_MS);
-    const { reservations } = createSeedData();
+    const { reservations } = getMockApiData() ?? createSeedData();
     const match = reservations.find(
       (reservation) => reservation.token === normalize(token),
     );
@@ -84,6 +85,6 @@ export const mockApi: MovietelleApi = {
 
   async getSnapshot() {
     await delay(SIMULATED_LATENCY_MS);
-    return createSeedData();
+    return getMockApiData() ?? createSeedData();
   },
 };
