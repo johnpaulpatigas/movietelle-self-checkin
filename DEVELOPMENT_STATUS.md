@@ -1,18 +1,20 @@
 # Development status
 
-Last updated: 29 November 2026 — frontend refinement, Milestone 0 audit
+Last updated: 29 November 2026 — frontend refinement complete
 
 ## Current state
 
-The repository is clean on `main` at `062d46a`. Baseline verification passes:
+The repository is clean on `main` after the final documentation commit. Final
+verification passes:
 
-- `npm run format:check`
-- `npm run typecheck --workspace=@movietelle/client`
-- `npm run lint`
-- `npm run build --workspace=@movietelle/client` (verified previously; re-run at each milestone)
+- `npm run format:check` (114 files, no fixes applied)
+- `npm run typecheck --workspace=@movietelle/client` (strict TypeScript)
+- `npm run lint` (client and server workspaces)
+- `npm run build --workspace=@movietelle/client` (20 routes, Cache Components)
 
-This is a frontend-only refinement. The Express workspace stays a scaffold and
-no new runtime dependencies are planned.
+This was a frontend-only refinement. The Express workspace stays a scaffold and
+no new runtime dependencies were added. All refinement milestones (1–6) are
+complete; the detailed handoff is in `DEVELOPMENT_REPORT.md` (sections A–P).
 
 ## Milestone 0 — repository audit (complete)
 
@@ -165,25 +167,37 @@ Verification: format, format:check, typecheck, lint, and production build pass.
 All 11 sampled routes returned HTTP 200. Hydrated UI details remain visually
 unverified because browser tooling is unavailable.
 
-## Planned milestones
+## Milestone 6 — documentation and final verification (complete)
 
-1. `refactor(layout): modularize admin application shell` — split the shell
-   into focused sidebar/navigation/header/menu/switcher/mobile components;
-   derive the check-in count; fix the queue link; verify all 11 admin routes.
-2. `refactor(layout): modularize guest application shell` — extract
-   guest shell/header/content/footer; move `/` into the guest route group so
-   every public page inherits one shell; remove the dead booking link.
-3. `refactor(ui): standardize shared interface components` — strengthen the
-   primitives' accessibility and states, add shared stat-card and page-skeleton
-   patterns, remove duplicated button/style implementations.
-4. Feature groups — refine dashboard/reservations/check-in/check-out and
-   registration first, then calendar/properties/rooms/guests/payments/settings,
-   with separate focused commits and no behavior changes.
-5. `style(ui): refine application visual consistency` — typography, spacing,
-   density, responsive behavior, loading/empty/error states, and interaction
-   feedback.
-6. `chore(quality): complete frontend refinement and verification` — remove
-   dead code and misleading content, run all checks, update the report.
+- Expanded `DEVELOPMENT_REPORT.md` from an A–M to an A–P handoff, adding
+  sections for the shared application shells, shared UI primitives, and
+  accessibility/responsive behavior.
+- Updated the report's verification numbers, route inventory, and commit trail
+  to match the refined tree.
+- Updated `README.md` architecture notes for the two shell families and the new
+  shared primitives.
+- Refreshed this status document: closed the milestone index, recorded final
+  verification, and removed stale baseline references.
+
+Verification: format, format:check, typecheck, lint, and production build pass.
+A fresh production smoke check returned HTTP 200 for all 17 routes; no
+application code changed in this milestone.
+
+## Milestone index (all complete)
+
+1. `docs: audit frontend architecture for refinement` — full repository audit.
+2. `refactor(layout): modularize admin application shell` — focused shell
+   components, derived check-in count, fixed queue link.
+3. `refactor(layout): modularize guest application shell` — one shell for all
+   public routes, `/` moved into the guest group, dead link removed.
+4. `refactor(ui): standardize shared interface components` — accessible
+   primitives, `StatCard`, `PageSkeleton`, shared `buttonStyles`.
+5. `refactor(features): apply shared interface primitives` — no duplicated
+   stat/button/skeleton styles remain.
+6. `style(ui): refine application visual consistency` — design tokens, derived
+   demo content, responsive calendar.
+7. `docs: expand frontend development report and finalize verification` —
+   A–P report, status, and README updates.
 
 ## Preserved business rules
 
@@ -200,13 +214,15 @@ unverified because browser tooling is unavailable.
 
 ## Verification log
 
-| Check                                              | Result                                       |
-| -------------------------------------------------- | -------------------------------------------- |
-| `npm run format:check`                             | pass (baseline)                              |
-| `npm run typecheck --workspace=@movietelle/client` | pass (baseline)                              |
-| `npm run lint`                                     | pass (baseline)                              |
-| `npm run build --workspace=@movietelle/client`     | pass before refinement; re-run per milestone |
+| Check                                              | Result                        |
+| -------------------------------------------------- | ----------------------------- |
+| `npm run format:check`                             | pass — 114 files, no fixes    |
+| `npm run typecheck --workspace=@movietelle/client` | pass — strict TypeScript      |
+| `npm run lint`                                     | pass — client and server      |
+| `npm run build --workspace=@movietelle/client`     | pass — 20 routes              |
+| Production HTTP smoke check                        | pass — all 17 routes HTTP 200 |
 
 Browser/screenshot tooling is not exposed in this environment, so visual
-verification is limited to source review, route inventory, and build output.
-This limitation will be stated in the final report.
+verification is limited to source review, route inventory, rendered HTML
+checks, and build output. This limitation is stated in the final report rather
+than claiming a visual verification pass.

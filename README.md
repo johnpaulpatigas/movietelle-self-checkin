@@ -43,14 +43,16 @@ to demo guest check-in links.
 ```text
 client/
 ├── app/
-│   ├── (admin)/                 # Staff workspace routes + shell layout
-│   ├── (guest)/                 # Public guest portal routes
+│   ├── (admin)/                 # Staff routes + admin shell layout
+│   ├── (guest)/                 # Public routes (including `/`) + guest shell
 │   ├── globals.css              # Tailwind v4 theme + global styles
-│   ├── layout.tsx               # Root layout and providers
-│   └── page.tsx                 # Public entry point
+│   └── layout.tsx               # Root layout and providers
 ├── components/
-│   ├── layout/                  # Sidebar, header, search, page header
-│   ├── providers/               # Toast, mock data, property filter
+│   ├── layout/
+│   │   ├── admin/               # Sidebar, nav, header, menu, switcher, mobile
+│   │   ├── guest/               # Header, content, footer
+│   │   └── ...                  # Search, page header, brand, nav config
+│   ├── providers/               # Toast, mock data, property filter, today
 │   ├── ui/                      # Custom UI primitives (no component library)
 │   └── ...                      # Feature-specific components
 ├── lib/                         # Formatting, dates, class utilities
@@ -60,9 +62,16 @@ client/
 ├── types/domain.ts              # Domain interfaces
 ```
 
+All pages are Server Components; interactivity lives in imported Client
+Components. Every public route, including `/`, inherits one `GuestShell`, and
+every staff route inherits one `AdminShell`. `PageHeader` is the shared heading
+for staff views.
+
 All reusable UI components (buttons, inputs, dialogs, drawers, tables, tabs,
-badges, toasts, tooltips, and form controls) are built from scratch. No
-shadcn/ui, Material UI, Ant Design, Chakra, Mantine, or DaisyUI is used.
+badges, toasts, tooltips, form controls, `StatCard`, and `Skeleton`/
+`PageSkeleton`) are built from scratch. Use `buttonStyles` from
+`components/ui/button.tsx` for link buttons. No shadcn/ui, Material UI, Ant
+Design, Chakra, Mantine, or DaisyUI is used.
 
 ## Design system
 
@@ -99,6 +108,8 @@ consistent 4px spacing rhythm.
 - Registration completion never marks a guest as checked in. Arrival
   confirmation, check-in activation, and check-out are separate staff actions.
 - Static property QR codes initiate booking lookup; they do not grant access.
+- `autoReleaseAccess` is a saved preference only; release always requires staff
+  confirmation in this prototype.
 
 ## Guest workflows
 
