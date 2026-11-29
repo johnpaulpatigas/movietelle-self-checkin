@@ -1,6 +1,6 @@
 # Development status
 
-Last updated: Phase 6 — calendar and portfolio foundation
+Last updated: Phase 7 — property and room management
 
 ## Completed
 
@@ -43,6 +43,12 @@ Last updated: Phase 6 — calendar and portfolio foundation
       completion actions
 - [x] Calendar with month navigation, arrival/in-house/departure markers, date
       detail dialog, and room overlap detection
+- [x] Property cards, detail view, editable manager details, house rules, and
+      access release conditions
+- [x] Room list with status counts, filters, detail editing, and quick status
+      changes
+- [x] Admin shell URL reads moved behind Suspense so dynamic admin routes can
+      prerender with Cache Components
 - [x] Verification pipeline: typecheck, oxlint, Biome format check, production
       build
 
@@ -55,7 +61,6 @@ Last updated: Phase 6 — calendar and portfolio foundation
 
 ## Not yet implemented
 
-- Property and room management screens
 - Guest directory and profiles
 - Payment records and settings screens
 - Staff operations foundation beyond dashboard tasks

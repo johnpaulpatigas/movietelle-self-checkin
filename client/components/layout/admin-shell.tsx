@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -24,7 +24,7 @@ import { DropdownMenu } from "@/components/ui/dropdown";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
 
-function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
+function SidebarNavContent({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
 
   return (
@@ -67,6 +67,32 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
       ))}
     </nav>
   );
+}
+
+function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
+  return (
+    <Suspense
+      fallback={
+        <nav
+          className="flex flex-col gap-5 px-3 py-5"
+          aria-label="Main navigation loading"
+        >
+          <div className="h-80 animate-pulse rounded-control bg-canvas" />
+        </nav>
+      }
+    >
+      <SidebarNavContent onNavigate={onNavigate} />
+    </Suspense>
+  );
+}
+
+function WorkspaceLabel() {
+  const pathname = usePathname();
+  const sectionLabel =
+    adminNavSections
+      .flatMap((section) => section.items)
+      .find((item) => pathname.startsWith(item.href))?.label ?? "Workspace";
+  return <p className="text-[11px] text-muted">Workspace / {sectionLabel}</p>;
 }
 
 function SidebarFooter() {
@@ -154,13 +180,8 @@ function SidebarInner({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const sectionLabel =
-    adminNavSections
-      .flatMap((section) => section.items)
-      .find((item) => pathname.startsWith(item.href))?.label ?? "Workspace";
 
   return (
     <div className="min-h-screen">
@@ -201,7 +222,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             <Menu className="size-5" aria-hidden />
           </button>
           <div className="min-w-0">
-            <p className="text-[11px] text-muted">Workspace / {sectionLabel}</p>
+            <Suspense
+              fallback={<p className="text-[11px] text-muted">Workspace / …</p>}
+            >
+              <WorkspaceLabel />
+            </Suspense>
             <p className="truncate text-sm font-medium text-ink">Movietelle</p>
           </div>
           <div className="ml-auto flex items-center gap-2">
@@ -213,7 +238,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               items={[
                 {
                   label: "Registration submitted · Amara Santos",
-                  onSelect: () => router.push("/check-in"),
+                  onSelect: () => router.push("/admin/check-in"),
                 },
                 {
                   label: "Room ready · 2B Deluxe Studio",

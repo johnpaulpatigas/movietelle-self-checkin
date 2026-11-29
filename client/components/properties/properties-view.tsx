@@ -1,0 +1,223 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowUpRight,
+  BedDouble,
+  Building2,
+  KeyRound,
+  MapPin,
+  Search,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
+import { PageHeader } from "@/components/layout/page-header";
+import { useMockData } from "@/components/providers/mock-data-provider";
+import { usePropertyFilter } from "@/components/providers/property-provider";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { SearchInput } from "@/components/ui/input";
+import { formatCurrency } from "@/lib/format";
+
+export function PropertiesView() {
+  const { data, ready } = useMockData();
+  const { selectedPropertyId, setSelectedPropertyId } = usePropertyFilter();
+  const [query, setQuery] = useState("");
+
+  const properties = useMemo(
+    () =>
+      data.properties
+        .filter(
+          (property) =>
+            selectedPropertyId === "all" || property.id === selectedPropertyId,
+        )
+        .filter((property) => {
+          const term = query.trim().toLowerCase();
+          return (
+            !term ||
+            [
+              property.name,
+              property.city,
+              property.province,
+              property.address,
+              property.managerName,
+            ].some((value) => value.toLowerCase().includes(term))
+          );
+        }),
+    [data.properties, selectedPropertyId, query],
+  );
+
+  if (!ready) {
+    return (
+      <div className="grid gap-4 sm:grid-cols-2">
+        {[0, 1, 2, 3].map((item) => (
+          <div
+            key={item}
+            className="h-72 animate-pulse rounded-card bg-surface"
+          />
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        eyebrow="Portfolio"
+        title="Properties"
+        description="Manage property settings, access instructions, and release conditions across your portfolio."
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant={selectedPropertyId === "all" ? "primary" : "secondary"}
+              size="sm"
+              onClick={() => setSelectedPropertyId("all")}
+            >
+              All properties
+            </Button>
+            <Link
+              href="/rooms"
+              className="inline-flex h-8 items-center gap-1.5 rounded-control border border-line px-3 text-xs font-medium text-ink transition-colors hover:bg-canvas"
+            >
+              <BedDouble className="size-3.5" aria-hidden />
+              Rooms
+            </Link>
+          </div>
+        }
+      />
+
+      <SearchInput
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        placeholder="Search properties…"
+        aria-label="Search properties"
+        className="w-full max-w-sm"
+      />
+
+      {properties.length ? (
+        <div className="grid gap-4 lg:grid-cols-2">
+          {properties.map((property) => {
+            const rooms = data.rooms.filter(
+              (room) => room.propertyId === property.id,
+            );
+            const reservations = data.reservations.filter(
+              (reservation) =>
+                reservation.propertyId === property.id &&
+                !["cancelled", "expired"].includes(
+                  reservation.operationalStatus,
+                ),
+            );
+            const readyRooms = rooms.filter((room) => room.status === "ready");
+            const avgRate = rooms.length
+              ? Math.round(
+                  rooms.reduce((sum, room) => sum + room.ratePerNight, 0) /
+                    rooms.length,
+                )
+              : 0;
+            return (
+              <Card key={property.id} className="overflow-hidden">
+                <div
+                  className="h-1.5"
+                  style={{ backgroundColor: property.accent }}
+                  aria-hidden
+                />
+                <div className="p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h2 className="text-base font-semibold tracking-[-0.01em] text-ink">
+                        {property.name}
+                      </h2>
+                      <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
+                        <MapPin className="size-3.5" aria-hidden />
+                        {property.city}, {property.province}
+                      </p>
+                    </div>
+                    <Badge tone="primary">{rooms.length} rooms</Badge>
+                  </div>
+
+                  <p className="mt-4 text-xs leading-6 text-muted">
+                    {property.description}
+                  </p>
+
+                  <div className="mt-5 grid grid-cols-3 gap-3 border-y border-line py-4">
+                    <div>
+                      <p className="text-lg font-semibold text-ink">
+                        {reservations.length}
+                      </p>
+                      <p className="text-[11px] text-muted">Active bookings</p>
+                    </div>
+                    <div>
+                      <p className="text-lg font-semibold text-ink">
+                        {readyRooms.length}
+                      </p>
+                      <p className="text-[11px] text-muted">Rooms ready</p>
+                    </div>
+                    <div>
+                      <p className="text-lg font-semibold text-ink">
+                        {formatCurrency(avgRate)}
+                      </p>
+                      <p className="text-[11px] text-muted">Avg. nightly</p>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 flex flex-wrap gap-1.5">
+                    {property.amenities.slice(0, 4).map((amenity) => (
+                      <Badge key={amenity} tone="neutral">
+                        {amenity}
+                      </Badge>
+                    ))}
+                  </div>
+
+                  <div className="mt-4 flex flex-wrap items-center gap-3 text-[11px] text-muted">
+                    <span className="flex items-center gap-1.5">
+                      <Users className="size-3.5" aria-hidden />
+                      {property.managerName}
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <KeyRound className="size-3.5" aria-hidden />
+                      {property.accessInstructions.length} access steps
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <ShieldCheck className="size-3.5" aria-hidden />
+                      {property.releaseConditions.hoursBeforeArrival}h window
+                    </span>
+                  </div>
+
+                  <div className="mt-5 flex flex-wrap gap-2">
+                    <Link
+                      href={`/properties/${property.id}`}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-control bg-primary px-3 text-xs font-medium text-white transition-colors hover:bg-primary-hover"
+                    >
+                      <Building2 className="size-3.5" aria-hidden />
+                      Manage
+                    </Link>
+                    <Link
+                      href={`/qr/${property.id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-control border border-line px-3 text-xs font-medium text-ink transition-colors hover:bg-canvas"
+                    >
+                      QR landing{" "}
+                      <ArrowUpRight className="size-3.5" aria-hidden />
+                    </Link>
+                  </div>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      ) : (
+        <Card>
+          <EmptyState
+            icon={<Search className="size-4" aria-hidden />}
+            title="No properties found"
+            description="Try another search term or switch the property scope in the header."
+          />
+        </Card>
+      )}
+    </div>
+  );
+}

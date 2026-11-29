@@ -121,6 +121,10 @@ consistent 4px spacing rhythm.
   guest portal remains at `/check-in`; the two flows intentionally use separate
   paths.
 - `/admin/check-out` tracks departures and records staff-confirmed check-outs.
+- `/calendar` shows occupancy, movement markers, and room conflicts.
+- `/properties` and `/properties/[propertyId]` manage property details and
+  release conditions.
+- `/rooms` tracks room readiness and supports status changes.
 - Property scoping in the header applies across the staff views.
 
 ## Current limitations
