@@ -66,7 +66,7 @@ function WizardSkeleton() {
 
 function InvalidLink() {
   return (
-    <main className="mx-auto flex min-h-[70vh] w-full max-w-lg flex-col items-center justify-center px-5 text-center">
+    <div className="mx-auto flex min-h-[70vh] w-full max-w-lg flex-col items-center justify-center px-5 text-center">
       <span className="flex size-12 items-center justify-center rounded-full bg-danger/10 text-danger">
         <CircleAlert className="size-6" aria-hidden />
       </span>
@@ -84,7 +84,7 @@ function InvalidLink() {
       >
         Look up my booking
       </Link>
-    </main>
+    </div>
   );
 }
 
@@ -283,7 +283,7 @@ export function RegistrationWizard({ token }: { token: string }) {
 
   if (submitted || alreadySubmitted) {
     return (
-      <main className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8 sm:py-14">
+      <div className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8 sm:py-14">
         <SubmissionConfirmation
           data={data}
           reservation={reservation}
@@ -292,7 +292,7 @@ export function RegistrationWizard({ token }: { token: string }) {
           guestName={guest.fullName}
           email={values.primaryGuest?.email || guest.email}
         />
-      </main>
+      </div>
     );
   }
 
@@ -305,7 +305,7 @@ export function RegistrationWizard({ token }: { token: string }) {
     values.identification ?? emptyRegistrationValues().identification;
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-5 py-8 sm:px-8 sm:py-12">
+    <div className="mx-auto w-full max-w-5xl px-5 py-8 sm:px-8 sm:py-12">
       <div className="mb-7 text-center">
         <p className="mb-2 text-[11px] font-semibold tracking-[0.14em] text-primary uppercase">
           Guest registration
@@ -891,6 +891,6 @@ export function RegistrationWizard({ token }: { token: string }) {
         Protected by booking-token verification · UI validation never replaces
         server authorization
       </p>
-    </main>
+    </div>
   );
 }

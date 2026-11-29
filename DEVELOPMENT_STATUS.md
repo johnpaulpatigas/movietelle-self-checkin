@@ -93,6 +93,23 @@ static routes and 3 dynamic routes returned HTTP 200 from the built server;
 rendered `/dashboard` HTML contains the shell landmarks and none of the
 removed hardcoded content.
 
+## Milestone 2 — guest shell (complete)
+
+- Added `layout/guest/guest-shell.tsx`, `guest-header.tsx`,
+  `guest-content.tsx`, and `guest-footer.tsx`. `(guest)/layout.tsx` now only
+  composes the shell.
+- Moved `/` into the guest route group so the entry page uses the same header,
+  content container, and footer as every other public route.
+- Removed every page-level `<header>`, `<footer>`, and `<main>` from guest
+  pages and flow components; they now compose inside `GuestContent`.
+- Replaced the dead `/booking/mv-7c4a91e38b2d` link with a working booking
+  lookup link and reduced the footer to one honest prototype disclosure.
+- `GuestShell` exposes `showHeader`/`showFooter` for future layout variants.
+
+Verification: build, typecheck, lint, and format pass. All six guest routes
+returned HTTP 200; rendered HTML has exactly one header, one main, and one
+footer per route, with no dead booking link.
+
 ## Planned milestones
 
 1. `refactor(layout): modularize admin application shell` — split the shell

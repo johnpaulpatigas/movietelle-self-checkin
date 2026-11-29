@@ -36,7 +36,7 @@ export function PropertyQrLanding({ propertyId }: { propertyId: string }) {
   );
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-5 py-10 sm:px-8 sm:py-14">
+    <div className="mx-auto w-full max-w-4xl px-5 py-10 sm:px-8 sm:py-14">
       <div className="mb-8 text-center">
         <Badge tone="primary" className="mb-3">
           <ShieldCheck className="size-3" aria-hidden />
@@ -113,6 +113,6 @@ export function PropertyQrLanding({ propertyId }: { propertyId: string }) {
           </Card>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

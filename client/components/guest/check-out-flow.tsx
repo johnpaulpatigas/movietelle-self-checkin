@@ -115,7 +115,7 @@ export function CheckOutFlow({ token }: { token: string }) {
 
   if (verification.isError || !reservation || !guest || !property || !room) {
     return (
-      <main className="mx-auto flex min-h-[60vh] w-full max-w-lg flex-col items-center justify-center px-5 text-center">
+      <div className="mx-auto flex min-h-[60vh] w-full max-w-lg flex-col items-center justify-center px-5 text-center">
         <span className="flex size-12 items-center justify-center rounded-full bg-danger/10 text-danger">
           <CircleAlert className="size-6" aria-hidden />
         </span>
@@ -132,7 +132,7 @@ export function CheckOutFlow({ token }: { token: string }) {
         >
           Look up my booking
         </Link>
-      </main>
+      </div>
     );
   }
 
@@ -141,7 +141,7 @@ export function CheckOutFlow({ token }: { token: string }) {
 
   if (checkedOut) {
     return (
-      <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-8 sm:py-14">
+      <div className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-8 sm:py-14">
         <Card className="overflow-hidden">
           <div className="flex flex-col items-center px-5 py-10 text-center sm:px-10">
             <span className="flex size-14 items-center justify-center rounded-full bg-success/12 text-success">
@@ -184,12 +184,12 @@ export function CheckOutFlow({ token }: { token: string }) {
             </p>
           </div>
         </Card>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8 sm:py-14">
+    <div className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8 sm:py-14">
       <div className="mb-7 text-center">
         <p className="mb-2 text-[11px] font-semibold tracking-[0.14em] text-primary uppercase">
           Self check-out
@@ -328,6 +328,6 @@ export function CheckOutFlow({ token }: { token: string }) {
           compact
         />
       </div>
-    </main>
+    </div>
   );
 }

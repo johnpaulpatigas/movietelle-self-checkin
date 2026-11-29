@@ -19,7 +19,7 @@ export default function CheckOutStartPage() {
   );
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-5 py-10 sm:px-8 sm:py-16">
+    <div className="mx-auto w-full max-w-4xl px-5 py-10 sm:px-8 sm:py-16">
       <GuestHero
         eyebrow="Self check-out"
         title="Check out in a couple of minutes."
@@ -71,6 +71,6 @@ export default function CheckOutStartPage() {
           </Link>
         </Card>
       </div>
-    </main>
+    </div>
   );
 }

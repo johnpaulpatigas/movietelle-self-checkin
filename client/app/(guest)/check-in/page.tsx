@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function CheckInStartPage() {
   return (
-    <main className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8 sm:py-16">
+    <div className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8 sm:py-16">
       <GuestHero
         eyebrow="Self check-in"
         title="Welcome. Let's get you settled in."
@@ -80,6 +80,6 @@ export default function CheckInStartPage() {
           </Card>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
