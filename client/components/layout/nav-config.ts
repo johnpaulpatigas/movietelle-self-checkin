@@ -32,8 +32,13 @@ export const adminNavSections: NavSection[] = [
     label: "Operations",
     items: [
       { href: "/reservations", label: "Reservations", icon: CalendarDays },
-      { href: "/check-in", label: "Check-in", icon: DoorOpen, badge: "9" },
-      { href: "/check-out", label: "Check-out", icon: LogOut },
+      {
+        href: "/admin/check-in",
+        label: "Check-in",
+        icon: DoorOpen,
+        badge: "9",
+      },
+      { href: "/admin/check-out", label: "Check-out", icon: LogOut },
       { href: "/calendar", label: "Calendar", icon: CalendarDays },
     ],
   },

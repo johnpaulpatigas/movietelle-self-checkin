@@ -108,7 +108,7 @@ export function DashboardView() {
         title="Operations overview"
         description={`A live view of arrivals, registrations, and room readiness for ${formatDate(today)}.`}
         actions={
-          <Link href="/check-in" className={linkButton}>
+          <Link href="/admin/check-in" className={linkButton}>
             Open check-in queue <ArrowRight className="size-3.5" aria-hidden />
           </Link>
         }
@@ -198,7 +198,7 @@ export function DashboardView() {
             </p>
           </div>
           <Link
-            href="/check-in"
+            href="/admin/check-in"
             className="text-xs font-medium text-primary hover:underline"
           >
             View all

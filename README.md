@@ -112,6 +112,17 @@ consistent 4px spacing rhythm.
 - Registration, arrival confirmation, manual access release, and check-out are
   distinct events. UI validation never replaces server authorization.
 
+## Staff routes
+
+- `/dashboard` is the operational overview.
+- `/reservations` supports search, status filters, deep links from global
+  search, guest-link copying, and cancellation.
+- `/admin/check-in` is the registration review and arrival desk. The public
+  guest portal remains at `/check-in`; the two flows intentionally use separate
+  paths.
+- `/admin/check-out` tracks departures and records staff-confirmed check-outs.
+- Property scoping in the header applies across the staff views.
+
 ## Current limitations
 
 - No authentication, authorization, or server-side validation.

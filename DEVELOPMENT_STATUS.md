@@ -1,6 +1,6 @@
 # Development status
 
-Last updated: Phase 4 — guest portal workflows
+Last updated: Phase 5 — reservations and operations desks
 
 ## Completed
 
@@ -36,20 +36,23 @@ Last updated: Phase 4 — guest portal workflows
       are met
 - [x] Guest self check-out lookup, token flow, departure checklist, and
       confirmation
+- [x] Reservations management with global-search deep links, filters, detail
+      dialog, token-link sharing, and cancellation confirmation
+- [x] Dedicated check-in operations desk with registration/arrival guidance
+- [x] Dedicated check-out operations desk with departure records and staff
+      completion actions
 - [x] Verification pipeline: typecheck, oxlint, Biome format check, production
       build
 
 ## Partially implemented
 
-- [ ] Check-in queue — dashboard preview and actions implemented; dedicated
-      full-page route is next
-- [ ] Reservations — header search links into a detail route that is not yet
-      built
+- [ ] Check-in queue — dashboard preview, dedicated desk, and shared actions
+      implemented; bulk actions and pagination are not included
+- [ ] Reservations — list, filters, detail dialog, and cancellation work;
+      editing booking dates and room assignment is not yet available
 
 ## Not yet implemented
 
-- Reservations management
-- Check-in and check-out operations pages
 - Calendar and conflict detection
 - Property and room management screens
 - Guest directory and profiles
