@@ -42,16 +42,17 @@ type CheckoutValues = z.infer<typeof checkoutSchema>;
 export function CheckOutFlow({ token }: { token: string }) {
   const { data, ready, completeCheckout } = useMockData();
   const { toast } = useToast();
+  const normalizedToken = token.trim().toLowerCase();
   const verification = useQuery({
-    queryKey: ["booking", token],
-    queryFn: () => mockApi.getBookingByToken(token),
-    enabled: Boolean(token),
+    queryKey: ["booking", normalizedToken],
+    queryFn: () => mockApi.getBookingByToken(normalizedToken),
+    enabled: Boolean(normalizedToken),
     retry: false,
   });
 
   const reservation = useMemo(
-    () => data.reservations.find((item) => item.token === token),
-    [data.reservations, token],
+    () => data.reservations.find((item) => item.token === normalizedToken),
+    [data.reservations, normalizedToken],
   );
   const guest = useMemo(
     () => data.guests.find((item) => item.id === reservation?.guestId),
@@ -91,11 +92,13 @@ export function CheckOutFlow({ token }: { token: string }) {
 
   const resetLink = useCallback(() => {
     try {
-      window.localStorage.removeItem(`movietelle:registration-draft:${token}`);
+      window.localStorage.removeItem(
+        `movietelle:registration-draft:${normalizedToken}`,
+      );
     } catch {
       // Storage may be unavailable; nothing else to clear.
     }
-  }, [token]);
+  }, [normalizedToken]);
 
   useEffect(() => {
     if (done) {

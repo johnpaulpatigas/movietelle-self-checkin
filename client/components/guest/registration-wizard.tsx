@@ -55,7 +55,7 @@ function draftKey(token: string) {
 function WizardSkeleton() {
   return (
     <div className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8">
-      <Skeleton className="mx-auto h-8 w-80 rounded-full bg-surface" />
+      <Skeleton className="mx-auto h-8 w-full max-w-80 rounded-full bg-surface" />
       <Skeleton className="mt-8 h-20 rounded-card bg-surface" />
       <div className="mt-5 grid gap-5 lg:grid-cols-[1.6fr_1fr]">
         <Skeleton className="h-96 rounded-card bg-surface" />
@@ -119,16 +119,17 @@ function ReviewRow({
 
 export function RegistrationWizard({ token }: { token: string }) {
   const { data, ready, submitGuestRegistration } = useMockData();
+  const normalizedToken = token.trim().toLowerCase();
   const verification = useQuery({
-    queryKey: ["booking", token],
-    queryFn: () => mockApi.getBookingByToken(token),
-    enabled: Boolean(token),
+    queryKey: ["booking", normalizedToken],
+    queryFn: () => mockApi.getBookingByToken(normalizedToken),
+    enabled: Boolean(normalizedToken),
     retry: false,
   });
 
   const reservation = useMemo(
-    () => data.reservations.find((item) => item.token === token),
-    [data.reservations, token],
+    () => data.reservations.find((item) => item.token === normalizedToken),
+    [data.reservations, normalizedToken],
   );
   const guest = useMemo(
     () => data.guests.find((item) => item.id === reservation?.guestId),
@@ -150,7 +151,7 @@ export function RegistrationWizard({ token }: { token: string }) {
 
   const form = useForm<RegistrationFormValues>({
     resolver: zodResolver(registrationSchema),
-    mode: "onBlur",
+    mode: "onChange",
     defaultValues: emptyRegistrationValues(),
   });
   const {
@@ -183,9 +184,13 @@ export function RegistrationWizard({ token }: { token: string }) {
         registration: existingRegistration,
       });
       try {
-        const raw = window.localStorage.getItem(draftKey(token));
+        const raw = window.localStorage.getItem(draftKey(normalizedToken));
         if (raw) {
-          const draft = JSON.parse(raw) as Partial<RegistrationFormValues>;
+          const parsed = JSON.parse(raw) as Partial<RegistrationFormValues> & {
+            step?: number;
+            values?: Partial<RegistrationFormValues>;
+          };
+          const draft = parsed.values ?? parsed;
           initial = {
             primaryGuest: { ...initial.primaryGuest, ...draft.primaryGuest },
             occupants: Array.isArray(draft.occupants)
@@ -197,6 +202,9 @@ export function RegistrationWizard({ token }: { token: string }) {
             },
             agreements: { ...initial.agreements, ...draft.agreements },
           };
+          if (typeof parsed.step === "number") {
+            setStep(Math.min(Math.max(parsed.step, 0), stepMeta.length - 1));
+          }
         }
       } catch {
         // Ignore an unreadable draft and continue with server-side values.
@@ -205,21 +213,37 @@ export function RegistrationWizard({ token }: { token: string }) {
       setInitialized(true);
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [ready, reservation, guest, existingRegistration, token, reset]);
+  }, [ready, reservation, guest, existingRegistration, normalizedToken, reset]);
 
   useEffect(() => {
     if (!initialized || submitted) {
       return;
     }
-    const timer = window.setTimeout(() => {
+    const saveDraft = () => {
       try {
-        window.localStorage.setItem(draftKey(token), JSON.stringify(values));
+        window.localStorage.setItem(
+          draftKey(normalizedToken),
+          JSON.stringify({ values, step }),
+        );
       } catch {
         // Storage may be unavailable; the in-memory form still works.
       }
-    }, 350);
-    return () => window.clearTimeout(timer);
-  }, [values, initialized, submitted, token]);
+    };
+    const timer = window.setTimeout(saveDraft, 350);
+    const flushDraft = () => saveDraft();
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        saveDraft();
+      }
+    };
+    window.addEventListener("pagehide", flushDraft);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pagehide", flushDraft);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [values, step, initialized, submitted, normalizedToken]);
 
   const goNext = useCallback(async () => {
     const fieldsToValidate = stepFields[step];
@@ -232,7 +256,7 @@ export function RegistrationWizard({ token }: { token: string }) {
 
   const startOver = useCallback(() => {
     try {
-      window.localStorage.removeItem(draftKey(token));
+      window.localStorage.removeItem(draftKey(normalizedToken));
     } catch {
       // Storage may be unavailable; reset the in-memory form regardless.
     }
@@ -242,9 +266,9 @@ export function RegistrationWizard({ token }: { token: string }) {
       reset(emptyRegistrationValues());
     }
     setStep(0);
-  }, [token, guest, reservation, reset]);
+  }, [normalizedToken, guest, reservation, reset]);
 
-  const onSubmit = handleSubmit(async (formValues) => {
+  const submitRegistration = handleSubmit(async (formValues) => {
     if (!reservation) {
       return;
     }
@@ -252,17 +276,33 @@ export function RegistrationWizard({ token }: { token: string }) {
       toRegistration({
         values: formValues,
         reservation,
-        token,
+        token: normalizedToken,
         existingId: existingRegistration?.id,
       }),
     );
     try {
-      window.localStorage.removeItem(draftKey(token));
+      window.localStorage.removeItem(draftKey(normalizedToken));
     } catch {
       // Storage may be unavailable; submission already succeeded.
     }
     setSubmitted(true);
   });
+
+  // Keep one stable button type for the whole wizard. Switching a button from
+  // type="button" to type="submit" between mousedown and mouseup lets the
+  // browser submit the form from the replacement element, so the final step
+  // calls the RHF handler directly instead.
+  const onPrimaryAction = useCallback(
+    (event?: React.SyntheticEvent) => {
+      event?.preventDefault();
+      if (step < stepMeta.length - 1) {
+        void goNext();
+        return;
+      }
+      void submitRegistration();
+    },
+    [goNext, step, submitRegistration],
+  );
 
   if (verification.isPending || !ready) {
     return <WizardSkeleton />;
@@ -357,7 +397,11 @@ export function RegistrationWizard({ token }: { token: string }) {
             </div>
           </div>
 
-          <form onSubmit={onSubmit} noValidate className="px-5 py-6 sm:px-7">
+          <form
+            onSubmit={onPrimaryAction}
+            noValidate
+            className="px-5 py-6 sm:px-7"
+          >
             {step === 0 ? (
               <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
                 <Field
@@ -831,29 +875,22 @@ export function RegistrationWizard({ token }: { token: string }) {
                   Secure draft
                 </span>
               )}
-              {step < stepMeta.length - 1 ? (
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  onClick={goNext}
-                >
-                  Continue
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                loading={isSubmitting}
+                onClick={onPrimaryAction}
+              >
+                {step < stepMeta.length - 1
+                  ? "Continue"
+                  : isSubmitting
+                    ? "Submitting…"
+                    : "Submit registration"}
+                {!isSubmitting ? (
                   <ArrowRight className="size-3.5" aria-hidden />
-                </Button>
-              ) : (
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="sm"
-                  loading={isSubmitting}
-                >
-                  {isSubmitting ? "Submitting…" : "Submit registration"}
-                  {!isSubmitting ? (
-                    <ArrowRight className="size-3.5" aria-hidden />
-                  ) : null}
-                </Button>
-              )}
+                ) : null}
+              </Button>
             </div>
           </form>
         </Card>
