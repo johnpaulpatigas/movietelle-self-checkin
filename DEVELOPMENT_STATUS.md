@@ -1,83 +1,120 @@
 # Development status
 
-Last updated: Phase 8 — settings and full admin navigation coverage
+Last updated: 29 November 2026 — frontend refinement, Milestone 0 audit
 
-## Completed
+## Current state
 
-- [x] Custom design tokens, Tailwind v4 theme, global styles, typography
-- [x] Reusable UI primitives: buttons, fields, inputs, selects, textareas,
-      badges, cards, dialogs, drawers, dropdowns, tables, tabs, toasts,
-      tooltips, progress, checkboxes, switches, file dropzone, empty states
-- [x] Domain TypeScript interfaces for properties, rooms, guests,
-      registrations, reservations, payments, check-in/out records, tasks, and
-      settings
-- [x] Realistic Philippine mock dataset with dynamic arrival/departure dates
-- [x] Mock data provider with reducer, localStorage persistence, and typed
-      operational actions
-- [x] Future Express API contract and simulated API implementation
-- [x] Root public entry page with demo guest links
-- [x] Responsive admin shell: sidebar, mobile navigation, header, global
-      search, property selector, notification menu, user menu
-- [x] Administrator dashboard: operational metrics, 14-day occupancy/revenue
-      chart, arrivals and departures, recent activity, staff task readiness
-- [x] Shared check-in operations queue with search, status filters, property
-      scoping, registration progress, and detail drawer
-- [x] Simulated staff actions: mark under review, approve and release manual
-      access, confirm arrival, complete check-out, send reminder
-- [x] Safe time access via mounted `TodayProvider` (required by Next.js 16
-      Cache Components)
-- [x] Guest portal shell, booking lookup with React Query validation, and
-      static property QR landing page
-- [x] Five-step guest registration: primary guest, occupants, identification,
-      agreements, review and submit; Zod validation, save/resume drafts,
-      privacy messaging, and submission confirmation
-- [x] Registration/arrival separation surfaced in the UI: submission never
-      checks in a guest; manual access stays locked until release conditions
-      are met
-- [x] Guest self check-out lookup, token flow, departure checklist, and
-      confirmation
-- [x] Reservations management with global-search deep links, filters, detail
-      dialog, token-link sharing, and cancellation confirmation
-- [x] Dedicated check-in operations desk with registration/arrival guidance
-- [x] Dedicated check-out operations desk with departure records and staff
-      completion actions
-- [x] Calendar with month navigation, arrival/in-house/departure markers, date
-      detail dialog, and room overlap detection
-- [x] Property cards, detail view, editable manager details, house rules, and
-      access release conditions
-- [x] Room list with status counts, filters, detail editing, and quick status
-      changes
-- [x] Admin shell URL reads moved behind Suspense so dynamic admin routes can
-      prerender with Cache Components
-- [x] Guest directory with identity filters, stay history, profile drawer, and
-      editable contact details
-- [x] Shared guest/payment selectors and reservation balance sync for payment
-      edits
-- [x] Payment ledger with status/method filters, editable records, quick status
-      changes, refund tracking, and balance summary
-- [x] Settings with Zod-validated save/reset flows, notification preferences,
-      policy messaging, and guarded demo-data restoration
-- [x] Verification pipeline: typecheck, oxlint, Biome format check, production
-      build
+The repository is clean on `main` at `062d46a`. Baseline verification passes:
 
-## Partially implemented
+- `npm run format:check`
+- `npm run typecheck --workspace=@movietelle/client`
+- `npm run lint`
+- `npm run build --workspace=@movietelle/client` (verified previously; re-run at each milestone)
 
-- [ ] Check-in queue — dashboard preview, dedicated desk, and shared actions
-      implemented; bulk actions and pagination are not included
-- [ ] Reservations — list, filters, detail dialog, and cancellation work;
-      editing booking dates and room assignment is not yet available
+This is a frontend-only refinement. The Express workspace stays a scaffold and
+no new runtime dependencies are planned.
 
-## Not yet implemented
+## Milestone 0 — repository audit (complete)
 
-- Staff operations foundation beyond dashboard tasks
-- Express backend integration
-- Automated tests
-- Accessibility audit with assistive technology
+### Architecture findings
 
-## Notes
+- All 17 routes are Server Components in `client/app`; interactivity lives in
+  imported Client Components. `cacheComponents` and `partialPrefetching` are
+  enabled, so URL reads remain inside `<Suspense>`.
+- The 11 admin routes all inherit `app/(admin)/layout.tsx`, but
+  `components/layout/admin-shell.tsx` is a 269-line component that owns the
+  sidebar, navigation, mobile drawer, header, search, notifications, property
+  switcher, user menu, and content container.
+- The 6 guest routes inherit `app/(guest)/layout.tsx`, which hand-writes its own
+  header and footer. `/` is outside that group and writes a third header.
+- `PageHeader` is already shared by all 11 admin views. Guest flows and `/`
+  re-implement the eyebrow/title/description pattern inline.
+- The guest header links to `/booking/mv-7c4a91e38b2d`, a route that does not
+  exist. The admin header's "Open check-in queue" button navigates to the
+  guest portal (`/check-in`) rather than `/admin/check-in`.
+- `nav-config.ts` hardcodes a `Check-in` badge of `9`; the admin identity,
+  role, and three notification entries are also hardcoded in the shell.
 
-`next.config.ts` enables `cacheComponents`. Calling `new Date()` while
-prerendering a Server Component is rejected by Next.js 16; time-dependent
-values must be generated in client components or behind an appropriate cache
-boundary. `TodayProvider` reads the date after mount and components render
-placeholders until it is available.
+### UI findings
+
+- Custom Tailwind v4 tokens live in `app/globals.css`; there is no Tailwind
+  config file and no component library.
+- The `components/ui/` set covers buttons, fields, inputs, badges, cards,
+  dialogs, drawers, dropdowns, tables, tabs, toasts, and more, but pages bypass
+  it: seven local button-style constants, seven hand-rolled stat-card layouts,
+  37 inline skeletons, and several ad-hoc pills/empty states.
+- Accessibility gaps: `Dialog`/`Drawer` lack focus trap and focus restore;
+  `Drawer` does not wire `aria-describedby`; `Switch` has no `role="switch"`;
+  `Tabs` and `DropdownMenu` lack arrow-key navigation and id linkage;
+  `SearchInput` is not `type="search"` and has no default label; error toasts
+  are not assertive; `Button` loading state lacks `aria-busy`.
+- Design tokens are bypassed by direct hex values in the Recharts chart, by
+  `shadow-[var(--m-shadow-raised)]` instead of `shadow-raised`, and by a very
+  wide range of ad-hoc font sizes and alpha values.
+
+### Business-rule and data findings
+
+- Selectors are centralized in `services/selectors.ts`; the mock API, reducer,
+  and provider keep seed data and simulated state out of presentation.
+- Registration submission, access release, and arrival check-in remain
+  distinct. Manual release is gated by `accessEligibility` and staff action;
+  static property QR codes only start booking lookup.
+- Payment balance recalculation is centralized in `services/mock/store.ts`.
+- Some status-bucket logic is duplicated in views, and a few decisions (draft
+  persistence, step gating, check-out eligibility) still live in guest
+  components. These are presentation-adjacent; they must keep their behavior.
+- `autoReleaseAccess` is stored in settings but has no consuming logic. This
+  will be reported honestly rather than presented as a working feature.
+
+### Prototype content to address
+
+- Hardcoded admin identity/role, notification events, and the static nav badge
+  count should be derived from mock state or clearly identified as demo data.
+- `/booking/...` dead link must go. Demo booking hints are acceptable when
+  visibly labeled as prototype links and centralized in seed data.
+
+## Planned milestones
+
+1. `refactor(layout): modularize admin application shell` — split the shell
+   into focused sidebar/navigation/header/menu/switcher/mobile components;
+   derive the check-in count; fix the queue link; verify all 11 admin routes.
+2. `refactor(layout): modularize guest application shell` — extract
+   guest shell/header/content/footer; move `/` into the guest route group so
+   every public page inherits one shell; remove the dead booking link.
+3. `refactor(ui): standardize shared interface components` — strengthen the
+   primitives' accessibility and states, add shared stat-card and page-skeleton
+   patterns, remove duplicated button/style implementations.
+4. Feature groups — refine dashboard/reservations/check-in/check-out and
+   registration first, then calendar/properties/rooms/guests/payments/settings,
+   with separate focused commits and no behavior changes.
+5. `style(ui): refine application visual consistency` — typography, spacing,
+   density, responsive behavior, loading/empty/error states, and interaction
+   feedback.
+6. `chore(quality): complete frontend refinement and verification` — remove
+   dead code and misleading content, run all checks, update the report.
+
+## Preserved business rules
+
+- Guest booking lookup by reference/email and by token.
+- Token-based five-step registration with Zod validation and draft save/resume.
+- Registration completion is never an arrival; staff confirms arrival and
+  check-out separately.
+- Manual access release stays gated by registration, identity, payment,
+  arrival-window, and staff confirmation conditions.
+- Property QR pages only start a lookup and never grant room access.
+- Calendar occupancy and room-overlap detection.
+- Payment edits keep reservation balances synchronized.
+- Guarded settings save/reset and demo-data restoration.
+
+## Verification log
+
+| Check | Result |
+| --- | --- |
+| `npm run format:check` | pass (baseline) |
+| `npm run typecheck --workspace=@movietelle/client` | pass (baseline) |
+| `npm run lint` | pass (baseline) |
+| `npm run build --workspace=@movietelle/client` | pass before refinement; re-run per milestone |
+
+Browser/screenshot tooling is not exposed in this environment, so visual
+verification is limited to source review, route inventory, and build output.
+This limitation will be stated in the final report.
