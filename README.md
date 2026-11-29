@@ -127,6 +127,8 @@ consistent 4px spacing rhythm.
 - `/rooms` tracks room readiness and supports status changes.
 - `/guests` filters guest profiles by identity status and stay history, and
   edits contact metadata without exposing documents.
+- `/payments` filters records by status and method, edits amounts and refunds,
+  and recalculates reservation balances in mock state.
 - Property scoping in the header applies across the staff views.
 
 ## Current limitations

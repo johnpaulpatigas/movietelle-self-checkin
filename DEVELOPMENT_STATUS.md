@@ -1,6 +1,6 @@
 # Development status
 
-Last updated: Phase 8 — guest directory and profiles
+Last updated: Phase 8 — guest directory and payment ledger
 
 ## Completed
 
@@ -53,6 +53,8 @@ Last updated: Phase 8 — guest directory and profiles
       editable contact details
 - [x] Shared guest/payment selectors and reservation balance sync for payment
       edits
+- [x] Payment ledger with status/method filters, editable records, quick status
+      changes, refund tracking, and balance summary
 - [x] Verification pipeline: typecheck, oxlint, Biome format check, production
       build
 
@@ -65,7 +67,7 @@ Last updated: Phase 8 — guest directory and profiles
 
 ## Not yet implemented
 
-- Payment records and settings screens
+- Settings screens
 - Staff operations foundation beyond dashboard tasks
 - Express backend integration
 - Automated tests

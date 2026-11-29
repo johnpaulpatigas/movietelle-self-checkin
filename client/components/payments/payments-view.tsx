@@ -1,0 +1,584 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  CircleDollarSign,
+  CreditCard,
+  Pencil,
+  Receipt,
+  RotateCcw,
+  Search,
+  TriangleAlert,
+} from "lucide-react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { PageHeader } from "@/components/layout/page-header";
+import { useMockData } from "@/components/providers/mock-data-provider";
+import { usePropertyFilter } from "@/components/providers/property-provider";
+import { Avatar } from "@/components/ui/avatar";
+import { Badge, StatusBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Dialog } from "@/components/ui/dialog";
+import { DropdownMenu } from "@/components/ui/dropdown";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Field } from "@/components/ui/field";
+import { Input, SearchInput, Select } from "@/components/ui/input";
+import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
+import { useToast } from "@/components/ui/toast";
+import { formatDateTime } from "@/lib/dates";
+import { formatCurrency } from "@/lib/format";
+import {
+  buildPaymentLedger,
+  type PaymentLedgerEntry,
+} from "@/services/selectors";
+import type { Payment } from "@/types/domain";
+
+const paymentSchema = z
+  .object({
+    reference: z.string().trim().min(3, "Enter a payment reference."),
+    amount: z
+      .number({ error: "Enter a payment amount." })
+      .min(0, "Amount cannot be negative."),
+    method: z.enum(["GCash", "Maya", "Bank transfer", "Card", "Cash"]),
+    status: z.enum(["paid", "partial", "pending", "overdue", "refunded"]),
+    paidAt: z.string().min(10, "Choose a payment date."),
+    refundedAmount: z
+      .number({ error: "Enter a refund amount." })
+      .min(0, "Refund cannot be negative."),
+  })
+  .superRefine((values, context) => {
+    if (values.refundedAmount > values.amount) {
+      context.addIssue({
+        code: "custom",
+        path: ["refundedAmount"],
+        message: "Refund cannot exceed the payment amount.",
+      });
+    }
+  });
+
+type PaymentFormValues = z.infer<typeof paymentSchema>;
+
+function valuesFromPayment(payment: Payment): PaymentFormValues {
+  return {
+    reference: payment.reference,
+    amount: payment.amount,
+    method: payment.method,
+    status: payment.status,
+    paidAt: payment.paidAt.slice(0, 10),
+    refundedAmount: payment.refundedAmount,
+  };
+}
+
+function PaymentEditDialog({
+  entry,
+  onClose,
+}: {
+  entry: PaymentLedgerEntry;
+  onClose: () => void;
+}) {
+  const { updatePayment } = useMockData();
+  const { toast } = useToast();
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting, isDirty },
+  } = useForm<PaymentFormValues>({
+    resolver: zodResolver(paymentSchema),
+    mode: "onBlur",
+    defaultValues: valuesFromPayment(entry.payment),
+  });
+
+  useEffect(() => {
+    reset(valuesFromPayment(entry.payment));
+  }, [entry.payment, reset]);
+
+  const onSubmit = handleSubmit(async (values) => {
+    updatePayment(entry.payment.id, {
+      reference: values.reference,
+      amount: values.amount,
+      method: values.method,
+      status: values.status,
+      paidAt: `${values.paidAt}T11:00:00.000Z`,
+      refundedAmount: values.refundedAmount,
+    });
+    toast.success("Payment updated", {
+      description: `${values.reference} now shows ${values.status}.`,
+    });
+    onClose();
+  });
+
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title="Edit payment"
+      description={`${entry.code} · ${entry.guest?.fullName ?? "Guest"}`}
+      size="lg"
+      footer={
+        <>
+          <Button variant="ghost" size="sm" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => reset(valuesFromPayment(entry.payment))}
+            disabled={!isDirty}
+          >
+            Reset form
+          </Button>
+          <Button
+            type="submit"
+            form="payment-edit-form"
+            size="sm"
+            loading={isSubmitting}
+            disabled={!isDirty}
+          >
+            Save payment
+          </Button>
+        </>
+      }
+    >
+      <form
+        id="payment-edit-form"
+        onSubmit={onSubmit}
+        noValidate
+        className="flex flex-col gap-5"
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label="Reference"
+            htmlFor="payment-reference"
+            required
+            error={errors.reference?.message}
+          >
+            <Input
+              id="payment-reference"
+              invalid={Boolean(errors.reference)}
+              {...register("reference")}
+            />
+          </Field>
+          <Field label="Booking" htmlFor="payment-booking">
+            <Input id="payment-booking" value={entry.code} disabled readOnly />
+          </Field>
+          <Field
+            label="Amount (PHP)"
+            htmlFor="payment-amount"
+            required
+            error={errors.amount?.message}
+          >
+            <Input
+              id="payment-amount"
+              type="number"
+              min={0}
+              step={0.01}
+              invalid={Boolean(errors.amount)}
+              {...register("amount", { valueAsNumber: true })}
+            />
+          </Field>
+          <Field
+            label="Refunded amount"
+            htmlFor="payment-refunded"
+            error={errors.refundedAmount?.message}
+            hint="Set to zero unless the payment was refunded"
+          >
+            <Input
+              id="payment-refunded"
+              type="number"
+              min={0}
+              step={0.01}
+              invalid={Boolean(errors.refundedAmount)}
+              {...register("refundedAmount", { valueAsNumber: true })}
+            />
+          </Field>
+          <Field
+            label="Method"
+            htmlFor="payment-method"
+            required
+            error={errors.method?.message}
+          >
+            <Select
+              id="payment-method"
+              invalid={Boolean(errors.method)}
+              {...register("method")}
+            >
+              <option value="GCash">GCash</option>
+              <option value="Maya">Maya</option>
+              <option value="Bank transfer">Bank transfer</option>
+              <option value="Card">Card</option>
+              <option value="Cash">Cash</option>
+            </Select>
+          </Field>
+          <Field
+            label="Status"
+            htmlFor="payment-status"
+            required
+            error={errors.status?.message}
+          >
+            <Select
+              id="payment-status"
+              invalid={Boolean(errors.status)}
+              {...register("status")}
+            >
+              <option value="paid">Paid</option>
+              <option value="partial">Partial</option>
+              <option value="pending">Pending</option>
+              <option value="overdue">Overdue</option>
+              <option value="refunded">Refunded</option>
+            </Select>
+          </Field>
+          <Field
+            label="Payment date"
+            htmlFor="payment-date"
+            required
+            error={errors.paidAt?.message}
+            hint="Prototype stores a Manila-day timestamp"
+          >
+            <Input
+              id="payment-date"
+              type="date"
+              invalid={Boolean(errors.paidAt)}
+              {...register("paidAt")}
+            />
+          </Field>
+        </div>
+        <p className="rounded-control bg-canvas px-3 py-2.5 text-xs leading-5 text-muted">
+          Saving a payment also recalculates the linked reservation balance.
+          Settlement is not performed by this prototype.
+        </p>
+      </form>
+    </Dialog>
+  );
+}
+
+export function PaymentsView() {
+  const { data, ready, updatePayment } = useMockData();
+  const { selectedPropertyId } = usePropertyFilter();
+  const { toast } = useToast();
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState("all");
+  const [method, setMethod] = useState("all");
+  const [editingId, setEditingId] = useState<string | null>(null);
+
+  const entries = useMemo(
+    () =>
+      buildPaymentLedger(data, {
+        query,
+        status,
+        method,
+        propertyId: selectedPropertyId,
+      }),
+    [data, query, status, method, selectedPropertyId],
+  );
+
+  const summary = useMemo(() => {
+    const reservations = data.reservations.filter(
+      (reservation) =>
+        (selectedPropertyId === "all" ||
+          reservation.propertyId === selectedPropertyId) &&
+        !["cancelled", "expired"].includes(reservation.operationalStatus),
+    );
+    const reservationIds = new Set(reservations.map((item) => item.id));
+    const payments = data.payments.filter((payment) =>
+      reservationIds.has(payment.reservationId),
+    );
+    return {
+      collected: payments
+        .filter((payment) => payment.status === "paid")
+        .reduce((total, payment) => total + payment.amount, 0),
+      outstanding: reservations.reduce(
+        (total, reservation) => total + reservation.balance,
+        0,
+      ),
+      partialCount: payments.filter((payment) => payment.status === "partial")
+        .length,
+      refunded: payments
+        .filter((payment) => payment.status === "refunded")
+        .reduce((total, payment) => total + payment.refundedAmount, 0),
+    };
+  }, [data, selectedPropertyId]);
+
+  if (!ready) {
+    return (
+      <div className="flex flex-col gap-5">
+        <div className="h-16 animate-pulse rounded-card bg-surface" />
+        <div className="h-96 animate-pulse rounded-card bg-surface" />
+      </div>
+    );
+  }
+
+  const editingEntry = entries.find((entry) => entry.payment.id === editingId);
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        eyebrow="Portfolio"
+        title="Payments"
+        description="Review collection status, refunds, and reservation balances across the portfolio."
+        actions={
+          <Link
+            href="/reservations"
+            className="inline-flex h-9 items-center gap-2 rounded-control border border-line bg-surface px-3.5 text-xs font-medium text-ink transition-colors hover:bg-canvas"
+          >
+            <Receipt className="size-3.5" aria-hidden />
+            Reservations
+          </Link>
+        }
+      />
+
+      <Card className="grid divide-y divide-line sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          {
+            key: "paid",
+            label: "Collected",
+            value: formatCurrency(summary.collected),
+            icon: (
+              <CircleDollarSign className="size-4 text-success" aria-hidden />
+            ),
+            filterable: true,
+          },
+          {
+            key: "outstanding",
+            label: "Outstanding",
+            value: formatCurrency(summary.outstanding),
+            icon: <TriangleAlert className="size-4 text-warning" aria-hidden />,
+            filterable: false,
+          },
+          {
+            key: "partial",
+            label: "Partial payments",
+            value: String(summary.partialCount),
+            icon: <CreditCard className="size-4 text-info" aria-hidden />,
+            filterable: true,
+          },
+          {
+            key: "refunded",
+            label: "Refunded",
+            value: formatCurrency(summary.refunded),
+            icon: <RotateCcw className="size-4 text-muted" aria-hidden />,
+            filterable: true,
+          },
+        ].map((item) => {
+          const content = (
+            <>
+              <span className="flex size-9 items-center justify-center rounded-lg bg-canvas">
+                {item.icon}
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-base font-semibold text-ink">
+                  {item.value}
+                </p>
+                <p className="text-[11px] text-muted">{item.label}</p>
+              </div>
+            </>
+          );
+          const className =
+            "flex items-center gap-3 p-4 text-left transition-colors hover:bg-canvas/60";
+          if (!item.filterable) {
+            return (
+              <div key={item.key} className={className}>
+                {content}
+              </div>
+            );
+          }
+          return (
+            <button
+              key={item.key}
+              type="button"
+              aria-pressed={status === item.key}
+              onClick={() => setStatus(status === item.key ? "all" : item.key)}
+              className={className}
+            >
+              {content}
+            </button>
+          );
+        })}
+      </Card>
+
+      <Card>
+        <div className="flex flex-col gap-3 border-b border-line p-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
+            <Select
+              value={status}
+              onChange={(event) => setStatus(event.target.value)}
+              aria-label="Filter payments by status"
+              className="w-40"
+            >
+              <option value="all">All statuses</option>
+              <option value="paid">Paid</option>
+              <option value="partial">Partial</option>
+              <option value="pending">Pending</option>
+              <option value="overdue">Overdue</option>
+              <option value="refunded">Refunded</option>
+            </Select>
+            <Select
+              value={method}
+              onChange={(event) => setMethod(event.target.value)}
+              aria-label="Filter payments by method"
+              className="w-40"
+            >
+              <option value="all">All methods</option>
+              <option value="GCash">GCash</option>
+              <option value="Maya">Maya</option>
+              <option value="Bank transfer">Bank transfer</option>
+              <option value="Card">Card</option>
+              <option value="Cash">Cash</option>
+            </Select>
+            <Badge tone="neutral">{entries.length} shown</Badge>
+          </div>
+          <SearchInput
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search payments…"
+            aria-label="Search payments"
+            className="w-full lg:w-72"
+          />
+        </div>
+        {entries.length ? (
+          <Table>
+            <Thead>
+              <tr>
+                <Th>Reference</Th>
+                <Th>Guest</Th>
+                <Th>Booking</Th>
+                <Th>Method</Th>
+                <Th>Paid</Th>
+                <Th>Amount</Th>
+                <Th>Balance</Th>
+                <Th>Status</Th>
+                <Th className="text-right">Action</Th>
+              </tr>
+            </Thead>
+            <Tbody>
+              {entries.map((entry) => {
+                const quickActions: Array<{
+                  label: string;
+                  patch: Partial<Payment>;
+                  disabled: boolean;
+                }> = [
+                  {
+                    label: "Mark paid",
+                    patch: { status: "paid", refundedAmount: 0 },
+                    disabled: entry.payment.status === "paid",
+                  },
+                  {
+                    label: "Mark partial",
+                    patch: { status: "partial" },
+                    disabled: entry.payment.status === "partial",
+                  },
+                  {
+                    label: "Record refund",
+                    patch: {
+                      status: "refunded",
+                      refundedAmount: entry.payment.amount,
+                    },
+                    disabled:
+                      entry.payment.status === "refunded" ||
+                      entry.payment.amount === 0,
+                  },
+                  {
+                    label: "Mark overdue",
+                    patch: { status: "overdue" },
+                    disabled: entry.payment.status === "overdue",
+                  },
+                ];
+                return (
+                  <Tr key={entry.payment.id}>
+                    <Td>
+                      <p className="text-[13px] font-medium text-ink">
+                        {entry.payment.reference}
+                      </p>
+                      <p className="text-[10px] text-muted">Payment record</p>
+                    </Td>
+                    <Td>
+                      <div className="flex items-center gap-2">
+                        <Avatar
+                          name={entry.guest?.fullName ?? "Unknown"}
+                          size="sm"
+                        />
+                        <div className="min-w-0">
+                          <p className="text-[12px] font-medium text-ink">
+                            {entry.guest?.fullName ?? "Unlinked guest"}
+                          </p>
+                          <p className="truncate text-[10px] text-muted">
+                            {entry.guest?.email ?? "—"}
+                          </p>
+                        </div>
+                      </div>
+                    </Td>
+                    <Td>
+                      <p className="text-[12px] text-ink">{entry.code}</p>
+                      <p className="max-w-40 truncate text-[10px] text-muted">
+                        {entry.property?.name ?? "—"}
+                      </p>
+                    </Td>
+                    <Td className="text-[12px] text-muted">
+                      {entry.payment.method}
+                    </Td>
+                    <Td className="text-[12px] text-muted">
+                      {formatDateTime(entry.payment.paidAt)}
+                    </Td>
+                    <Td className="text-[13px] font-medium text-ink">
+                      {formatCurrency(entry.payment.amount)}
+                    </Td>
+                    <Td className="text-[12px] text-muted">
+                      {formatCurrency(entry.reservation?.balance ?? 0)}
+                    </Td>
+                    <Td>
+                      <StatusBadge status={entry.payment.status} />
+                    </Td>
+                    <Td className="text-right">
+                      <div className="flex items-center justify-end gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setEditingId(entry.payment.id)}
+                        >
+                          <Pencil className="size-3.5" aria-hidden />
+                          Edit
+                        </Button>
+                        <DropdownMenu
+                          label="Update"
+                          size="sm"
+                          variant="ghost"
+                          items={quickActions.map((action) => ({
+                            label: action.label,
+                            disabled: action.disabled,
+                            onSelect: () => {
+                              updatePayment(entry.payment.id, action.patch);
+                              toast.success(
+                                `${entry.payment.reference} ${action.label.toLowerCase()}`,
+                              );
+                            },
+                          }))}
+                        />
+                      </div>
+                    </Td>
+                  </Tr>
+                );
+              })}
+            </Tbody>
+          </Table>
+        ) : (
+          <EmptyState
+            icon={<Search className="size-4" aria-hidden />}
+            title="No payments found"
+            description="Adjust the status, method, search term, or property scope."
+          />
+        )}
+      </Card>
+
+      {editingEntry ? (
+        <PaymentEditDialog
+          key={editingEntry.payment.id}
+          entry={editingEntry}
+          onClose={() => setEditingId(null)}
+        />
+      ) : null}
+    </div>
+  );
+}
