@@ -1,20 +1,33 @@
 # Development status
 
-Last updated: 29 November 2026 — frontend refinement complete
+Last updated: 29 November 2026 — production browser acceptance complete
 
 ## Current state
 
-The repository is clean on `main` after the final documentation commit. Final
-verification passes:
+The earlier refinement milestones (1–6) are complete and committed. This
+follow-up milestone added production-mode browser acceptance testing against
+the built Next.js server on `http://localhost:3100`. The fixes and acceptance
+suite are committed in grouped Conventional Commits; nothing was pushed. The
+pre-existing uncommitted Playwright config/dependency changes were deliberately
+preserved and left for their owner to commit.
 
-- `npm run format:check` (114 files, no fixes applied)
-- `npm run typecheck --workspace=@movietelle/client` (strict TypeScript)
-- `npm run lint` (client and server workspaces)
-- `npm run build --workspace=@movietelle/client` (20 routes, Cache Components)
+Final verification:
 
-This was a frontend-only refinement. The Express workspace stays a scaffold and
-no new runtime dependencies were added. All refinement milestones (1–6) are
-complete; the detailed handoff is in `DEVELOPMENT_REPORT.md` (sections A–P).
+- Playwright acceptance suite: **74 passed, 0 failed** (37 desktop + 37 mobile)
+- `npm run typecheck --workspace=@movietelle/client` — pass
+- `npm run lint` — pass for client and server
+- `npm run build --workspace=@movietelle/client` — pass, 20 routes
+- `npm run format:check` — fails only on three files outside this milestone:
+  `playwright.config.ts` and `tests/example.spec.ts` (pre-existing uncommitted
+  files) and `artifacts/test-results/.last-run.json` (generated output). All
+  files touched here were formatted with Biome and produce no format errors.
+
+This was a frontend-only refinement and acceptance pass. The Express workspace
+stays a scaffold and no new runtime dependencies were added; Playwright was
+already installed locally. Earlier milestone notes that say browser tooling was
+unavailable describe that prior phase only — browser acceptance is recorded in
+Milestone 7 below. The detailed handoff is in `DEVELOPMENT_REPORT.md` (sections
+A–P, with the new acceptance sections in N).
 
 ## Milestone 0 — repository audit (complete)
 
@@ -183,6 +196,24 @@ Verification: format, format:check, typecheck, lint, and production build pass.
 A fresh production smoke check returned HTTP 200 for all 17 routes; no
 application code changed in this milestone.
 
+## Milestone 7 — production browser acceptance (complete)
+
+- Added `playwright.acceptance.config.ts` and `tests/acceptance/` with 74 specs
+  against the production build (Chromium desktop 1440×900 and touch-enabled
+  mobile 390×844, `en-PH`, `Asia/Manila`).
+- Covered guest lookup/registration/check-out, administrator dashboards and
+  desks, payment ledger actions, settings persistence, global search, and
+  shared UI/responsive behavior across the routed app.
+- Confirmed defects through browser reproduction, fixed only those defects, and
+  added or corrected regression assertions in the acceptance suite.
+- Captured 50 screenshots in `artifacts/screenshots/`. Screenshots were not
+  visually inspected in this environment; verification used DOM, ARIA,
+  computed-layout, and persisted-state assertions instead.
+
+Verification: final fresh production run passed 74/74 tests in 53.1 s. Typecheck,
+lint, and production build pass. The `format:check` caveats are documented under
+Current state and section N of the report.
+
 ## Milestone index (all complete)
 
 1. `docs: audit frontend architecture for refinement` — full repository audit.
@@ -198,6 +229,9 @@ application code changed in this milestone.
    demo content, responsive calendar.
 7. `docs: expand frontend development report and finalize verification` —
    A–P report, status, and README updates.
+8. `test(acceptance): verify production guest and admin workflows` — browser
+   suite and A–P report/status updates; fixes were committed in three preceding
+   `fix(...)` commits.
 
 ## Preserved business rules
 
@@ -214,15 +248,17 @@ application code changed in this milestone.
 
 ## Verification log
 
-| Check                                              | Result                        |
-| -------------------------------------------------- | ----------------------------- |
-| `npm run format:check`                             | pass — 114 files, no fixes    |
-| `npm run typecheck --workspace=@movietelle/client` | pass — strict TypeScript      |
-| `npm run lint`                                     | pass — client and server      |
-| `npm run build --workspace=@movietelle/client`     | pass — 20 routes              |
-| Production HTTP smoke check                        | pass — all 17 routes HTTP 200 |
+| Check                                                    | Result                                             |
+| -------------------------------------------------------- | -------------------------------------------------- |
+| `npx playwright test -c playwright.acceptance.config.ts` | pass — 74 tests (37 desktop + 37 mobile), 0 failed |
+| `npm run typecheck --workspace=@movietelle/client`       | pass — strict TypeScript                           |
+| `npm run lint`                                           | pass — client and server                           |
+| `npm run build --workspace=@movietelle/client`           | pass — 20 routes                                   |
+| `npm run format:check`                                   | limited — 3 pre-existing/generated files fail      |
+| Production HTTP smoke check                              | pass — all sampled routes HTTP 200                 |
 
-Browser/screenshot tooling is not exposed in this environment, so visual
-verification is limited to source review, route inventory, rendered HTML
-checks, and build output. This limitation is stated in the final report rather
-than claiming a visual verification pass.
+Browser automation was available for this milestone, but screenshot visual
+inspection was not. Verification is therefore based on DOM/ARIA assertions,
+computed-layout overflow checks, persisted-state assertions, console monitoring,
+and build output. Visual appearance and assistive-technology behavior remain
+unverified and are reported as limitations, not as passed checks.
