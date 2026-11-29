@@ -2,6 +2,7 @@
 
 import { Suspense } from "react";
 import { Brand } from "@/components/layout/brand";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
 import { AdminNavigation } from "./admin-navigation";
 import { AdminUserMenu } from "./admin-user-menu";
@@ -26,7 +27,7 @@ export function AdminSidebar({
               className="flex flex-col gap-5 px-3 py-5"
               aria-label="Main navigation loading"
             >
-              <div className="h-80 animate-pulse rounded-control bg-canvas" />
+              <Skeleton className="h-80 rounded-control bg-canvas" />
             </nav>
           }
         >

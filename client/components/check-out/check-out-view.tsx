@@ -18,11 +18,13 @@ import { usePropertyFilter } from "@/components/providers/property-provider";
 import { useToday } from "@/hooks/use-today";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge, StatusBadge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonStyles } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SearchInput } from "@/components/ui/input";
+import { PageSkeleton } from "@/components/ui/skeleton";
+import { StatCard } from "@/components/ui/stat-card";
 import { Tabs } from "@/components/ui/tabs";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
@@ -110,12 +112,7 @@ export function CheckOutView() {
     : undefined;
 
   if (!ready || !todayValue) {
-    return (
-      <div className="flex flex-col gap-5">
-        <div className="h-16 animate-pulse rounded-card bg-surface" />
-        <div className="h-96 animate-pulse rounded-card bg-surface" />
-      </div>
-    );
+    return <PageSkeleton />;
   }
 
   const dueToday = data.reservations.filter(
@@ -146,7 +143,7 @@ export function CheckOutView() {
         actions={
           <Link
             href="/check-out"
-            className="inline-flex h-9 items-center gap-2 rounded-control border border-line bg-surface px-3.5 text-xs font-medium text-ink transition-colors hover:bg-canvas"
+            className={buttonStyles({ size: "sm", className: "text-xs" })}
           >
             Guest check-out portal{" "}
             <ArrowRight className="size-3.5" aria-hidden />
@@ -155,33 +152,27 @@ export function CheckOutView() {
       />
 
       <div className="grid gap-3 sm:grid-cols-3">
-        {[
-          {
-            label: "Due today",
-            value: dueToday,
-            icon: <CalendarDays className="size-4 text-warning" aria-hidden />,
-          },
-          {
-            label: "Currently in house",
-            value: inHouse,
-            icon: <LogOut className="size-4 text-primary" aria-hidden />,
-          },
-          {
-            label: "Completed check-outs",
-            value: completed,
-            icon: <Check className="size-4 text-success" aria-hidden />,
-          },
-        ].map((item) => (
-          <Card key={item.label} className="flex items-center gap-3 p-4">
-            <span className="flex size-9 items-center justify-center rounded-lg bg-canvas">
-              {item.icon}
-            </span>
-            <div>
-              <p className="text-xl font-semibold text-ink">{item.value}</p>
-              <p className="text-[11px] text-muted">{item.label}</p>
-            </div>
-          </Card>
-        ))}
+        <StatCard
+          compact
+          label="Due today"
+          value={dueToday}
+          icon={CalendarDays}
+          tone="warning"
+        />
+        <StatCard
+          compact
+          label="Currently in house"
+          value={inHouse}
+          icon={LogOut}
+          tone="primary"
+        />
+        <StatCard
+          compact
+          label="Completed check-outs"
+          value={completed}
+          icon={Check}
+          tone="success"
+        />
       </div>
 
       <Card>
@@ -393,7 +384,7 @@ export function CheckOutView() {
               href={`/check-out/${selected.reservation.token}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-8 items-center gap-1.5 rounded-control border border-line px-3 text-xs font-medium text-ink transition-colors hover:bg-canvas"
+              className={buttonStyles({ size: "sm" })}
             >
               View guest check-out page{" "}
               <ArrowRight className="size-3.5" aria-hidden />

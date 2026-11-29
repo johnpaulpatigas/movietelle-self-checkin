@@ -19,13 +19,15 @@ import { PageHeader } from "@/components/layout/page-header";
 import { useMockData } from "@/components/providers/mock-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
 import { Badge, StatusBadge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonStyles } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { DropdownMenu } from "@/components/ui/dropdown";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { Input, SearchInput, Select, Textarea } from "@/components/ui/input";
+import { PageSkeleton } from "@/components/ui/skeleton";
+import { StatCard } from "@/components/ui/stat-card";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { formatDateTime } from "@/lib/dates";
@@ -317,12 +319,7 @@ export function RoomsView() {
   );
 
   if (!ready) {
-    return (
-      <div className="flex flex-col gap-5">
-        <div className="h-16 animate-pulse rounded-card bg-surface" />
-        <div className="h-96 animate-pulse rounded-card bg-surface" />
-      </div>
-    );
+    return <PageSkeleton />;
   }
 
   const editingRoom = data.rooms.find((room) => room.id === editingId);
@@ -346,7 +343,7 @@ export function RoomsView() {
         actions={
           <Link
             href="/properties"
-            className="inline-flex h-9 items-center gap-2 rounded-control border border-line bg-surface px-3.5 text-xs font-medium text-ink transition-colors hover:bg-canvas"
+            className={buttonStyles({ size: "sm", className: "text-xs" })}
           >
             <Building2 className="size-3.5" aria-hidden />
             Properties
@@ -355,51 +352,52 @@ export function RoomsView() {
       />
 
       <Card className="grid divide-y divide-line sm:grid-cols-3 lg:grid-cols-5">
-        {[
-          {
-            value: "ready",
-            label: "Ready",
-            icon: <CircleCheck className="size-4 text-success" aria-hidden />,
-          },
-          {
-            value: "occupied",
-            label: "Occupied",
-            icon: <BedDouble className="size-4 text-info" aria-hidden />,
-          },
-          {
-            value: "cleaning",
-            label: "Cleaning",
-            icon: <Paintbrush className="size-4 text-warning" aria-hidden />,
-          },
-          {
-            value: "maintenance",
-            label: "Maintenance",
-            icon: <Hammer className="size-4 text-danger" aria-hidden />,
-          },
-          {
-            value: "blocked",
-            label: "Blocked",
-            icon: <ShieldAlert className="size-4 text-muted" aria-hidden />,
-          },
-        ].map((item) => (
-          <button
+        {(
+          [
+            {
+              value: "ready",
+              label: "Ready",
+              icon: CircleCheck,
+              tone: "success",
+            },
+            {
+              value: "occupied",
+              label: "Occupied",
+              icon: BedDouble,
+              tone: "info",
+            },
+            {
+              value: "cleaning",
+              label: "Cleaning",
+              icon: Paintbrush,
+              tone: "warning",
+            },
+            {
+              value: "maintenance",
+              label: "Maintenance",
+              icon: Hammer,
+              tone: "danger",
+            },
+            {
+              value: "blocked",
+              label: "Blocked",
+              icon: ShieldAlert,
+              tone: "neutral",
+            },
+          ] as const
+        ).map((item) => (
+          <StatCard
             key={item.value}
-            type="button"
+            compact
+            label={item.label}
+            value={statusCounts[item.value] ?? 0}
+            icon={item.icon}
+            tone={item.tone}
+            selected={status === item.value}
             onClick={() =>
               setStatus(status === item.value ? "all" : item.value)
             }
-            className="flex items-center gap-3 p-4 text-left transition-colors hover:bg-canvas/60"
-          >
-            <span className="flex size-9 items-center justify-center rounded-lg bg-canvas">
-              {item.icon}
-            </span>
-            <div>
-              <p className="text-lg font-semibold text-ink">
-                {statusCounts[item.value] ?? 0}
-              </p>
-              <p className="text-[11px] text-muted">{item.label}</p>
-            </div>
-          </button>
+          />
         ))}
       </Card>
 

@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 
-type StatTone =
+export type StatTone =
   | "neutral"
   | "primary"
   | "success"
@@ -18,6 +18,15 @@ const toneStyles: Record<StatTone, string> = {
   info: "bg-info/10 text-info",
 };
 
+const iconTones: Record<StatTone, string> = {
+  neutral: "text-muted",
+  primary: "text-primary",
+  success: "text-success",
+  warning: "text-warning",
+  danger: "text-danger",
+  info: "text-info",
+};
+
 const base =
   "flex w-full flex-col rounded-card border border-line bg-surface p-4 text-left shadow-subtle";
 
@@ -29,6 +38,7 @@ export function StatCard({
   tone = "neutral",
   onClick,
   selected,
+  compact = false,
   className,
 }: {
   label: string;
@@ -38,8 +48,46 @@ export function StatCard({
   tone?: StatTone;
   onClick?: () => void;
   selected?: boolean;
+  compact?: boolean;
   className?: string;
 }) {
+  if (compact) {
+    const content = (
+      <>
+        {Icon ? (
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-canvas">
+            <Icon className={cn("size-4", iconTones[tone])} aria-hidden />
+          </span>
+        ) : null}
+        <div className="min-w-0">
+          <p className="truncate text-lg font-semibold text-ink">{value}</p>
+          <p className="text-[11px] text-muted">{label}</p>
+        </div>
+      </>
+    );
+    const compactBase = "flex w-full items-center gap-3 p-4 text-left";
+
+    if (onClick) {
+      return (
+        <button
+          type="button"
+          onClick={onClick}
+          aria-pressed={selected}
+          className={cn(
+            compactBase,
+            "transition-colors hover:bg-canvas/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/45",
+            selected && "bg-primary/5",
+            className,
+          )}
+        >
+          {content}
+        </button>
+      );
+    }
+
+    return <div className={cn(compactBase, className)}>{content}</div>;
+  }
+
   const content = (
     <>
       <div className="flex items-start justify-between gap-2">

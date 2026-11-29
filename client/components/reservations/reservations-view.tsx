@@ -22,11 +22,12 @@ import { usePropertyFilter } from "@/components/providers/property-provider";
 import { useToday } from "@/hooks/use-today";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge, StatusBadge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonStyles } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SearchInput } from "@/components/ui/input";
+import { PageSkeleton } from "@/components/ui/skeleton";
 import { Tabs } from "@/components/ui/tabs";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
@@ -167,12 +168,7 @@ export function ReservationsView({
   };
 
   if (!ready || !todayValue) {
-    return (
-      <div className="flex flex-col gap-5">
-        <div className="h-16 animate-pulse rounded-card bg-surface" />
-        <div className="h-96 animate-pulse rounded-card bg-surface" />
-      </div>
-    );
+    return <PageSkeleton />;
   }
 
   const eligibility = selected
@@ -198,7 +194,11 @@ export function ReservationsView({
         actions={
           <Link
             href="/admin/check-in"
-            className="inline-flex h-9 items-center gap-2 rounded-control bg-primary px-3.5 text-xs font-medium text-white transition-colors hover:bg-primary-hover"
+            className={buttonStyles({
+              variant: "primary",
+              size: "sm",
+              className: "text-xs",
+            })}
           >
             Check-in queue <ArrowUpRight className="size-3.5" aria-hidden />
           </Link>
@@ -343,7 +343,7 @@ export function ReservationsView({
                 href={`/check-in/${selected.reservation.token}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-8 items-center gap-1.5 rounded-control border border-line px-3 text-xs font-medium text-ink transition-colors hover:bg-canvas"
+                className={buttonStyles({ size: "sm" })}
               >
                 Guest view <ExternalLink className="size-3.5" aria-hidden />
               </Link>

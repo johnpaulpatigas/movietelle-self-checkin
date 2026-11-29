@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { RegistrationWizard } from "@/components/guest/registration-wizard";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
   title: "Guest registration",
@@ -24,7 +25,7 @@ export default function GuestRegistrationPage({
     <Suspense
       fallback={
         <div className="mx-auto max-w-5xl px-5 py-10 sm:px-8">
-          <div className="h-96 animate-pulse rounded-card bg-surface" />
+          <Skeleton className="h-96 rounded-card bg-surface" />
         </div>
       }
     >

@@ -17,11 +17,12 @@ import { z } from "zod";
 import { StaySummary } from "@/components/guest/stay-summary";
 import { useMockData } from "@/components/providers/mock-data-provider";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonStyles } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/form-controls";
 import { Field } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { formatDateTime } from "@/lib/dates";
 import { mockApi } from "@/services/mock/api";
@@ -37,9 +38,6 @@ const checkoutSchema = z.object({
 });
 
 type CheckoutValues = z.infer<typeof checkoutSchema>;
-
-const linkButton =
-  "inline-flex h-9 items-center justify-center gap-2 rounded-control border border-line bg-surface px-3.5 text-xs font-medium text-ink transition-colors hover:bg-canvas";
 
 export function CheckOutFlow({ token }: { token: string }) {
   const { data, ready, completeCheckout } = useMockData();
@@ -108,7 +106,7 @@ export function CheckOutFlow({ token }: { token: string }) {
   if (verification.isPending || !ready) {
     return (
       <div className="mx-auto max-w-5xl px-5 py-12 sm:px-8">
-        <div className="h-96 animate-pulse rounded-card bg-surface" />
+        <Skeleton className="h-96 rounded-card bg-surface" />
       </div>
     );
   }
@@ -128,7 +126,11 @@ export function CheckOutFlow({ token }: { token: string }) {
         </p>
         <Link
           href="/check-out"
-          className={`${linkButton} mt-6 bg-primary text-white hover:bg-primary-hover`}
+          className={buttonStyles({
+            variant: "primary",
+            size: "sm",
+            className: "mt-6 text-xs",
+          })}
         >
           Look up my booking
         </Link>
@@ -165,10 +167,16 @@ export function CheckOutFlow({ token }: { token: string }) {
               </p>
             ) : null}
             <div className="mt-6 flex flex-wrap justify-center gap-2">
-              <Link href="/check-in" className={linkButton}>
+              <Link
+                href="/check-in"
+                className={buttonStyles({ size: "sm", className: "text-xs" })}
+              >
                 Back to guest portal
               </Link>
-              <Link href="/dashboard" className={linkButton}>
+              <Link
+                href="/dashboard"
+                className={buttonStyles({ size: "sm", className: "text-xs" })}
+              >
                 Staff workspace
               </Link>
             </div>
@@ -273,7 +281,10 @@ export function CheckOutFlow({ token }: { token: string }) {
                 </p>
               </div>
               <div className="flex items-center justify-end gap-3 border-t border-line pt-5">
-                <Link href="/check-in" className={linkButton}>
+                <Link
+                  href="/check-in"
+                  className={buttonStyles({ size: "sm", className: "text-xs" })}
+                >
                   Cancel
                 </Link>
                 <Button
@@ -312,7 +323,11 @@ export function CheckOutFlow({ token }: { token: string }) {
               </div>
               <Link
                 href={`/check-in/${reservation.token}`}
-                className={`${linkButton} mt-5 bg-primary text-white hover:bg-primary-hover`}
+                className={buttonStyles({
+                  variant: "primary",
+                  size: "sm",
+                  className: "mt-5 text-xs",
+                })}
               >
                 Go to my registration
               </Link>

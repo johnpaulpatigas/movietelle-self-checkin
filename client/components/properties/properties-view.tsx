@@ -16,10 +16,11 @@ import { PageHeader } from "@/components/layout/page-header";
 import { useMockData } from "@/components/providers/mock-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonStyles } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SearchInput } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatCurrency } from "@/lib/format";
 
 export function PropertiesView() {
@@ -54,10 +55,7 @@ export function PropertiesView() {
     return (
       <div className="grid gap-4 sm:grid-cols-2">
         {[0, 1, 2, 3].map((item) => (
-          <div
-            key={item}
-            className="h-72 animate-pulse rounded-card bg-surface"
-          />
+          <Skeleton key={item} className="h-72 rounded-card bg-surface" />
         ))}
       </div>
     );
@@ -78,10 +76,7 @@ export function PropertiesView() {
             >
               All properties
             </Button>
-            <Link
-              href="/rooms"
-              className="inline-flex h-8 items-center gap-1.5 rounded-control border border-line px-3 text-xs font-medium text-ink transition-colors hover:bg-canvas"
-            >
+            <Link href="/rooms" className={buttonStyles({ size: "sm" })}>
               <BedDouble className="size-3.5" aria-hidden />
               Rooms
             </Link>
@@ -189,7 +184,10 @@ export function PropertiesView() {
                   <div className="mt-5 flex flex-wrap gap-2">
                     <Link
                       href={`/properties/${property.id}`}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-control bg-primary px-3 text-xs font-medium text-white transition-colors hover:bg-primary-hover"
+                      className={buttonStyles({
+                        variant: "primary",
+                        size: "sm",
+                      })}
                     >
                       <Building2 className="size-3.5" aria-hidden />
                       Manage
@@ -198,7 +196,7 @@ export function PropertiesView() {
                       href={`/qr/${property.id}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex h-8 items-center gap-1.5 rounded-control border border-line px-3 text-xs font-medium text-ink transition-colors hover:bg-canvas"
+                      className={buttonStyles({ size: "sm" })}
                     >
                       QR landing{" "}
                       <ArrowUpRight className="size-3.5" aria-hidden />

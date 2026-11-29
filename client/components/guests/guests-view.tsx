@@ -21,12 +21,14 @@ import { useMockData } from "@/components/providers/mock-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonStyles } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Drawer } from "@/components/ui/drawer";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { Input, SearchInput, Select } from "@/components/ui/input";
+import { PageSkeleton } from "@/components/ui/skeleton";
+import { StatCard } from "@/components/ui/stat-card";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { formatDate, formatShortDate } from "@/lib/dates";
@@ -423,12 +425,7 @@ export function GuestsView() {
   );
 
   if (!ready) {
-    return (
-      <div className="flex flex-col gap-5">
-        <div className="h-16 animate-pulse rounded-card bg-surface" />
-        <div className="h-96 animate-pulse rounded-card bg-surface" />
-      </div>
-    );
+    return <PageSkeleton />;
   }
 
   const profileEntry = entries.find((entry) => entry.guest.id === profileId);
@@ -442,7 +439,7 @@ export function GuestsView() {
         actions={
           <Link
             href="/reservations"
-            className="inline-flex h-9 items-center gap-2 rounded-control border border-line bg-surface px-3.5 text-xs font-medium text-ink transition-colors hover:bg-canvas"
+            className={buttonStyles({ size: "sm", className: "text-xs" })}
           >
             <Building2 className="size-3.5" aria-hidden />
             Reservations
@@ -451,66 +448,58 @@ export function GuestsView() {
       />
 
       <Card className="grid divide-y divide-line sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          {
-            value: "all",
-            label: "Profiles",
-            count: summary.total,
-            icon: <Users className="size-4 text-primary" aria-hidden />,
-          },
-          {
-            value: "verified",
-            label: "ID on file",
-            count: summary.verified,
-            icon: <BadgeCheck className="size-4 text-success" aria-hidden />,
-          },
-          {
-            value: "pending",
-            label: "ID pending",
-            count: summary.pending,
-            icon: <ShieldAlert className="size-4 text-warning" aria-hidden />,
-          },
-          {
-            value: "active",
-            label: "Active stays",
-            count: summary.active,
-            icon: <Building2 className="size-4 text-info" aria-hidden />,
-          },
-        ].map((item) => {
-          const content = (
-            <>
-              <span className="flex size-9 items-center justify-center rounded-lg bg-canvas">
-                {item.icon}
-              </span>
-              <div>
-                <p className="text-lg font-semibold text-ink">{item.count}</p>
-                <p className="text-[11px] text-muted">{item.label}</p>
-              </div>
-            </>
-          );
-          const className =
-            "flex items-center gap-3 p-4 text-left transition-colors hover:bg-canvas/60";
-          if (item.value !== "verified" && item.value !== "pending") {
-            return (
-              <div key={item.value} className={className}>
-                {content}
-              </div>
-            );
-          }
-          return (
-            <button
-              key={item.value}
-              type="button"
-              aria-pressed={idStatus === item.value}
-              onClick={() =>
-                setIdStatus(idStatus === item.value ? "all" : item.value)
-              }
-              className={className}
-            >
-              {content}
-            </button>
-          );
-        })}
+        {(
+          [
+            {
+              value: "all",
+              label: "Profiles",
+              count: summary.total,
+              icon: Users,
+              tone: "primary",
+              filterable: false,
+            },
+            {
+              value: "verified",
+              label: "ID on file",
+              count: summary.verified,
+              icon: BadgeCheck,
+              tone: "success",
+              filterable: true,
+            },
+            {
+              value: "pending",
+              label: "ID pending",
+              count: summary.pending,
+              icon: ShieldAlert,
+              tone: "warning",
+              filterable: true,
+            },
+            {
+              value: "active",
+              label: "Active stays",
+              count: summary.active,
+              icon: Building2,
+              tone: "info",
+              filterable: false,
+            },
+          ] as const
+        ).map((item) => (
+          <StatCard
+            key={item.value}
+            compact
+            label={item.label}
+            value={item.count}
+            icon={item.icon}
+            tone={item.tone}
+            selected={idStatus === item.value}
+            onClick={
+              item.filterable
+                ? () =>
+                    setIdStatus(idStatus === item.value ? "all" : item.value)
+                : undefined
+            }
+          />
+        ))}
       </Card>
 
       <Card>

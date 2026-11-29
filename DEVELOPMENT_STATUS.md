@@ -128,6 +128,25 @@ footer per route, with no dead booking link.
 Verification: format, typecheck, lint, and production build pass. No lint
 suppressions were added.
 
+## Milestone 4 — shared primitives applied to features (complete)
+
+- Removed the duplicate `dashboard/metric-card.tsx` and converted every KPI and
+  filterable stat row to `StatCard`, including a `compact` variant for the
+  horizontal icon/value rows. Filter rows retain click-to-filter and
+  `aria-pressed` state.
+- Replaced all seven local link-button style constants and the remaining
+  ad-hoc `h-8`/`h-9`/`h-11` button markup with `buttonStyles` from
+  `components/ui/button.tsx`.
+- Replaced all inline `animate-pulse` blocks with `Skeleton` /
+  `PageSkeleton`, including Server Component Suspense fallbacks.
+- No business logic, selectors, provider actions, or workflow steps changed.
+
+Verification: format, typecheck, lint, and production build pass. All 17
+routes returned HTTP 200 from the built server. No ad-hoc button/skeleton/stat
+styles remain outside the shared primitives. Hydrated stat values could not be
+visually inspected because no browser tooling is available; SSR correctly
+renders the shared skeleton state.
+
 ## Planned milestones
 
 1. `refactor(layout): modularize admin application shell` — split the shell

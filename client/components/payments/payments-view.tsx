@@ -19,13 +19,15 @@ import { useMockData } from "@/components/providers/mock-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge, StatusBadge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonStyles } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { DropdownMenu } from "@/components/ui/dropdown";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { Input, SearchInput, Select } from "@/components/ui/input";
+import { PageSkeleton } from "@/components/ui/skeleton";
+import { StatCard } from "@/components/ui/stat-card";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { formatDateTime } from "@/lib/dates";
@@ -303,12 +305,7 @@ export function PaymentsView() {
   }, [data, selectedPropertyId]);
 
   if (!ready) {
-    return (
-      <div className="flex flex-col gap-5">
-        <div className="h-16 animate-pulse rounded-card bg-surface" />
-        <div className="h-96 animate-pulse rounded-card bg-surface" />
-      </div>
-    );
+    return <PageSkeleton />;
   }
 
   const editingEntry = entries.find((entry) => entry.payment.id === editingId);
@@ -322,7 +319,7 @@ export function PaymentsView() {
         actions={
           <Link
             href="/reservations"
-            className="inline-flex h-9 items-center gap-2 rounded-control border border-line bg-surface px-3.5 text-xs font-medium text-ink transition-colors hover:bg-canvas"
+            className={buttonStyles({ size: "sm", className: "text-xs" })}
           >
             <Receipt className="size-3.5" aria-hidden />
             Reservations
@@ -331,72 +328,57 @@ export function PaymentsView() {
       />
 
       <Card className="grid divide-y divide-line sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          {
-            key: "paid",
-            label: "Collected",
-            value: formatCurrency(summary.collected),
-            icon: (
-              <CircleDollarSign className="size-4 text-success" aria-hidden />
-            ),
-            filterable: true,
-          },
-          {
-            key: "outstanding",
-            label: "Outstanding",
-            value: formatCurrency(summary.outstanding),
-            icon: <TriangleAlert className="size-4 text-warning" aria-hidden />,
-            filterable: false,
-          },
-          {
-            key: "partial",
-            label: "Partial payments",
-            value: String(summary.partialCount),
-            icon: <CreditCard className="size-4 text-info" aria-hidden />,
-            filterable: true,
-          },
-          {
-            key: "refunded",
-            label: "Refunded",
-            value: formatCurrency(summary.refunded),
-            icon: <RotateCcw className="size-4 text-muted" aria-hidden />,
-            filterable: true,
-          },
-        ].map((item) => {
-          const content = (
-            <>
-              <span className="flex size-9 items-center justify-center rounded-lg bg-canvas">
-                {item.icon}
-              </span>
-              <div className="min-w-0">
-                <p className="truncate text-base font-semibold text-ink">
-                  {item.value}
-                </p>
-                <p className="text-[11px] text-muted">{item.label}</p>
-              </div>
-            </>
-          );
-          const className =
-            "flex items-center gap-3 p-4 text-left transition-colors hover:bg-canvas/60";
-          if (!item.filterable) {
-            return (
-              <div key={item.key} className={className}>
-                {content}
-              </div>
-            );
-          }
-          return (
-            <button
-              key={item.key}
-              type="button"
-              aria-pressed={status === item.key}
-              onClick={() => setStatus(status === item.key ? "all" : item.key)}
-              className={className}
-            >
-              {content}
-            </button>
-          );
-        })}
+        {(
+          [
+            {
+              key: "paid",
+              label: "Collected",
+              value: formatCurrency(summary.collected),
+              icon: CircleDollarSign,
+              tone: "success",
+              filterable: true,
+            },
+            {
+              key: "outstanding",
+              label: "Outstanding",
+              value: formatCurrency(summary.outstanding),
+              icon: TriangleAlert,
+              tone: "warning",
+              filterable: false,
+            },
+            {
+              key: "partial",
+              label: "Partial payments",
+              value: String(summary.partialCount),
+              icon: CreditCard,
+              tone: "info",
+              filterable: true,
+            },
+            {
+              key: "refunded",
+              label: "Refunded",
+              value: formatCurrency(summary.refunded),
+              icon: RotateCcw,
+              tone: "neutral",
+              filterable: true,
+            },
+          ] as const
+        ).map((item) => (
+          <StatCard
+            key={item.key}
+            compact
+            label={item.label}
+            value={item.value}
+            icon={item.icon}
+            tone={item.tone}
+            selected={status === item.key}
+            onClick={
+              item.filterable
+                ? () => setStatus(status === item.key ? "all" : item.key)
+                : undefined
+            }
+          />
+        ))}
       </Card>
 
       <Card>

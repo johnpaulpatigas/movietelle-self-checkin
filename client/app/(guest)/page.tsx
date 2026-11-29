@@ -7,13 +7,8 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { buttonStyles } from "@/components/ui/button";
 import { demoTokens } from "@/services/mock/seed";
-
-const linkButton =
-  "inline-flex h-9 items-center justify-center gap-2 rounded-control border border-line bg-surface px-3.5 text-sm font-medium text-ink transition-colors hover:bg-canvas";
-
-const linkButtonPrimary =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-control bg-primary px-5 text-sm font-medium text-white shadow-subtle transition-colors hover:bg-primary-hover";
 
 export default function HomePage() {
   return (
@@ -32,10 +27,13 @@ export default function HomePage() {
           form for an actual check-in.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <Link href="/check-in" className={linkButtonPrimary}>
+          <Link
+            href="/check-in"
+            className={buttonStyles({ variant: "primary", size: "lg" })}
+          >
             Start guest check-in <ArrowRight className="size-4" aria-hidden />
           </Link>
-          <Link href="/dashboard" className={linkButton}>
+          <Link href="/dashboard" className={buttonStyles()}>
             View operations overview
           </Link>
         </div>

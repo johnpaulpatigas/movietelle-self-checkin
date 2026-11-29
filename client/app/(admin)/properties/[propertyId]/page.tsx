@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { PropertyDetailView } from "@/components/properties/property-detail-view";
+import { PageSkeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
   title: "Property details",
@@ -21,14 +22,7 @@ export default function PropertyPage({
   params: Promise<{ propertyId: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="flex flex-col gap-5">
-          <div className="h-16 animate-pulse rounded-card bg-surface" />
-          <div className="h-96 animate-pulse rounded-card bg-surface" />
-        </div>
-      }
-    >
+    <Suspense fallback={<PageSkeleton />}>
       <Content params={params} />
     </Suspense>
   );

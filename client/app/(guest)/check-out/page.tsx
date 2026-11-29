@@ -3,15 +3,13 @@ import Link from "next/link";
 import { ArrowRight, LogOut, ShieldCheck } from "lucide-react";
 import { BookingLookupForm } from "@/components/guest/booking-lookup-form";
 import { GuestHero } from "@/components/guest/guest-hero";
+import { buttonStyles } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { demoTokens } from "@/services/mock/seed";
 
 export const metadata: Metadata = {
   title: "Guest check-out",
 };
-
-const linkButton =
-  "inline-flex h-9 items-center justify-center gap-2 rounded-control border border-line bg-surface px-3.5 text-xs font-medium text-ink transition-colors hover:bg-canvas";
 
 export default function CheckOutStartPage() {
   const departures = demoTokens.filter(
@@ -66,7 +64,10 @@ export default function CheckOutStartPage() {
               </p>
             ) : null}
           </div>
-          <Link href="/check-in" className={`${linkButton} mt-5`}>
+          <Link
+            href="/check-in"
+            className={buttonStyles({ size: "sm", className: "mt-5 text-xs" })}
+          >
             Back to check-in
           </Link>
         </Card>

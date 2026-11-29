@@ -13,10 +13,10 @@ import { OperationsQueue } from "@/components/check-in/operations-queue";
 import { PageHeader } from "@/components/layout/page-header";
 import { useMockData } from "@/components/providers/mock-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
+import { buttonStyles } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
-
-const linkButton =
-  "inline-flex h-9 items-center justify-center gap-2 rounded-control border border-line bg-surface px-3.5 text-xs font-medium text-ink transition-colors hover:bg-canvas";
+import { PageSkeleton } from "@/components/ui/skeleton";
+import { StatCard } from "@/components/ui/stat-card";
 
 export function CheckInPageView() {
   const { data, ready } = useMockData();
@@ -46,12 +46,7 @@ export function CheckInPageView() {
   };
 
   if (!ready) {
-    return (
-      <div className="flex flex-col gap-5">
-        <div className="h-16 animate-pulse rounded-card bg-surface" />
-        <div className="h-96 animate-pulse rounded-card bg-surface" />
-      </div>
-    );
+    return <PageSkeleton />;
   }
 
   return (
@@ -62,12 +57,19 @@ export function CheckInPageView() {
         description="Review registrations, release manual access, and confirm arrivals. Registration and arrival are always separate steps."
         actions={
           <>
-            <Link href="/check-in" className={linkButton}>
+            <Link
+              href="/check-in"
+              className={buttonStyles({ size: "sm", className: "text-xs" })}
+            >
               Guest portal <ArrowRight className="size-3.5" aria-hidden />
             </Link>
             <Link
               href="/reservations"
-              className="inline-flex h-9 items-center gap-2 rounded-control bg-primary px-3.5 text-xs font-medium text-white transition-colors hover:bg-primary-hover"
+              className={buttonStyles({
+                variant: "primary",
+                size: "sm",
+                className: "text-xs",
+              })}
             >
               All reservations <ArrowRight className="size-3.5" aria-hidden />
             </Link>
@@ -76,40 +78,34 @@ export function CheckInPageView() {
       />
 
       <Card className="grid divide-y divide-line sm:grid-cols-2 sm:divide-x sm:divide-y-0 xl:grid-cols-4">
-        {[
-          {
-            label: "Needs attention",
-            value: counts.attention,
-            icon: (
-              <ClipboardCheck className="size-4 text-warning" aria-hidden />
-            ),
-          },
-          {
-            label: "Ready for arrival",
-            value: counts.ready,
-            icon: <CircleCheck className="size-4 text-success" aria-hidden />,
-          },
-          {
-            label: "In house",
-            value: counts.inHouse,
-            icon: <DoorOpen className="size-4 text-primary" aria-hidden />,
-          },
-          {
-            label: "Forms received",
-            value: counts.registered,
-            icon: <ShieldCheck className="size-4 text-info" aria-hidden />,
-          },
-        ].map((item) => (
-          <div key={item.label} className="flex items-center gap-3 p-4">
-            <span className="flex size-9 items-center justify-center rounded-lg bg-canvas">
-              {item.icon}
-            </span>
-            <div>
-              <p className="text-xl font-semibold text-ink">{item.value}</p>
-              <p className="text-[11px] text-muted">{item.label}</p>
-            </div>
-          </div>
-        ))}
+        <StatCard
+          compact
+          label="Needs attention"
+          value={counts.attention}
+          icon={ClipboardCheck}
+          tone="warning"
+        />
+        <StatCard
+          compact
+          label="Ready for arrival"
+          value={counts.ready}
+          icon={CircleCheck}
+          tone="success"
+        />
+        <StatCard
+          compact
+          label="In house"
+          value={counts.inHouse}
+          icon={DoorOpen}
+          tone="primary"
+        />
+        <StatCard
+          compact
+          label="Forms received"
+          value={counts.registered}
+          icon={ShieldCheck}
+          tone="info"
+        />
       </Card>
 
       <Card>

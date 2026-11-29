@@ -3,11 +3,9 @@ import { CircleCheck, Clock3, Mail, ShieldCheck } from "lucide-react";
 import { AccessStatus } from "@/components/guest/access-status";
 import { StaySummary } from "@/components/guest/stay-summary";
 import { Badge } from "@/components/ui/badge";
+import { buttonStyles } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { AppData, Property, Reservation, Room } from "@/types/domain";
-
-const linkButton =
-  "inline-flex h-9 items-center justify-center gap-2 rounded-control border border-line bg-surface px-3.5 text-xs font-medium text-ink transition-colors hover:bg-canvas";
 
 export function SubmissionConfirmation({
   data,
@@ -70,12 +68,15 @@ export function SubmissionConfirmation({
             </p>
           </div>
           <div className="mt-6 flex flex-wrap justify-center gap-2">
-            <Link href="/check-in" className={linkButton}>
+            <Link
+              href="/check-in"
+              className={buttonStyles({ size: "sm", className: "text-xs" })}
+            >
               Back to check-in portal
             </Link>
             <Link
               href={`/check-out/${reservation.token}`}
-              className={linkButton}
+              className={buttonStyles({ size: "sm", className: "text-xs" })}
             >
               View check-out details
             </Link>

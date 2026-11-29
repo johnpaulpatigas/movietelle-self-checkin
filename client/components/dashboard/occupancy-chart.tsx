@@ -13,6 +13,7 @@ import {
 import { useMockData } from "@/components/providers/mock-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
 import { useToday } from "@/hooks/use-today";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatCompactCurrency } from "@/lib/format";
 import { buildOperationsSeries } from "@/services/selectors";
 import { cn } from "@/lib/cn";
@@ -74,9 +75,7 @@ export function OccupancyChart() {
           ))}
         </div>
       </div>
-      {!today ? (
-        <div className="mt-4 h-[220px] w-full animate-pulse rounded-lg bg-canvas" />
-      ) : null}
+      {!today ? <Skeleton className="mt-4 h-[220px] w-full bg-canvas" /> : null}
       <div className={`mt-4 h-[220px] w-full ${today ? "" : "hidden"}`}>
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart

@@ -17,9 +17,11 @@ import { PageHeader } from "@/components/layout/page-header";
 import { PropertyEditDialog } from "@/components/properties/property-edit-dialog";
 import { useMockData } from "@/components/providers/mock-data-provider";
 import { Badge, StatusBadge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonStyles } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { PageSkeleton } from "@/components/ui/skeleton";
+import { StatCard } from "@/components/ui/stat-card";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { formatCurrency, humanize } from "@/lib/format";
 import { formatDate } from "@/lib/dates";
@@ -29,12 +31,7 @@ export function PropertyDetailView({ propertyId }: { propertyId: string }) {
   const [editing, setEditing] = useState(false);
 
   if (!ready) {
-    return (
-      <div className="flex flex-col gap-5">
-        <div className="h-16 animate-pulse rounded-card bg-surface" />
-        <div className="h-96 animate-pulse rounded-card bg-surface" />
-      </div>
-    );
+    return <PageSkeleton />;
   }
 
   const property = data.properties.find((item) => item.id === propertyId);
@@ -49,7 +46,7 @@ export function PropertyDetailView({ propertyId }: { propertyId: string }) {
           action={
             <Link
               href="/properties"
-              className="inline-flex h-8 items-center gap-1.5 rounded-control bg-primary px-3 text-xs font-medium text-white"
+              className={buttonStyles({ variant: "primary", size: "sm" })}
             >
               Back to properties
             </Link>
@@ -96,7 +93,11 @@ export function PropertyDetailView({ propertyId }: { propertyId: string }) {
               href={`/qr/${property.id}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-8 items-center gap-1.5 rounded-control bg-primary px-3 text-xs font-medium text-white transition-colors hover:bg-primary-hover"
+              className={buttonStyles({
+                variant: "primary",
+                size: "sm",
+                className: "text-xs",
+              })}
             >
               QR landing <ArrowUpRight className="size-3.5" aria-hidden />
             </Link>
@@ -105,47 +106,41 @@ export function PropertyDetailView({ propertyId }: { propertyId: string }) {
       />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          {
-            label: "Rooms",
-            value: String(rooms.length),
-            icon: <BedDouble className="size-4 text-primary" aria-hidden />,
-          },
-          {
-            label: "Active bookings",
-            value: String(reservations.length),
-            icon: <CalendarDays className="size-4 text-info" aria-hidden />,
-          },
-          {
-            label: "Rooms ready",
-            value: String(
-              rooms.filter((room) => room.status === "ready").length,
-            ),
-            icon: <Users className="size-4 text-success" aria-hidden />,
-          },
-          {
-            label: "Avg. nightly rate",
-            value: formatCurrency(
-              rooms.length
-                ? Math.round(
-                    rooms.reduce((sum, room) => sum + room.ratePerNight, 0) /
-                      rooms.length,
-                  )
-                : 0,
-            ),
-            icon: <KeyRound className="size-4 text-warning" aria-hidden />,
-          },
-        ].map((item) => (
-          <Card key={item.label} className="flex items-center gap-3 p-4">
-            <span className="flex size-9 items-center justify-center rounded-lg bg-canvas">
-              {item.icon}
-            </span>
-            <div>
-              <p className="text-lg font-semibold text-ink">{item.value}</p>
-              <p className="text-[11px] text-muted">{item.label}</p>
-            </div>
-          </Card>
-        ))}
+        <StatCard
+          compact
+          label="Rooms"
+          value={rooms.length}
+          icon={BedDouble}
+          tone="primary"
+        />
+        <StatCard
+          compact
+          label="Active bookings"
+          value={reservations.length}
+          icon={CalendarDays}
+          tone="info"
+        />
+        <StatCard
+          compact
+          label="Rooms ready"
+          value={rooms.filter((room) => room.status === "ready").length}
+          icon={Users}
+          tone="success"
+        />
+        <StatCard
+          compact
+          label="Avg. nightly rate"
+          value={formatCurrency(
+            rooms.length
+              ? Math.round(
+                  rooms.reduce((sum, room) => sum + room.ratePerNight, 0) /
+                    rooms.length,
+                )
+              : 0,
+          )}
+          icon={KeyRound}
+          tone="warning"
+        />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">

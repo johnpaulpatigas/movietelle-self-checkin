@@ -9,6 +9,7 @@ import { useToday } from "@/hooks/use-today";
 import { Avatar } from "@/components/ui/avatar";
 import { StatusBadge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs } from "@/components/ui/tabs";
 
 export function ArrivalDeparturePanel() {
@@ -29,7 +30,7 @@ export function ArrivalDeparturePanel() {
   );
 
   if (!todayValue) {
-    return <div className="h-32 animate-pulse rounded-card bg-canvas" />;
+    return <Skeleton className="h-32 rounded-card bg-canvas" />;
   }
 
   return (

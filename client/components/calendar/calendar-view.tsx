@@ -24,6 +24,7 @@ import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SearchInput } from "@/components/ui/input";
+import { PageSkeleton } from "@/components/ui/skeleton";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { cn } from "@/lib/cn";
 import { calendarCells, formatDate, monthLabel } from "@/lib/dates";
@@ -107,12 +108,7 @@ export function CalendarView() {
   );
 
   if (!ready || !view || !todayValue) {
-    return (
-      <div className="flex flex-col gap-5">
-        <div className="h-16 animate-pulse rounded-card bg-surface" />
-        <div className="h-[520px] animate-pulse rounded-card bg-surface" />
-      </div>
-    );
+    return <PageSkeleton contentClassName="h-[520px]" />;
   }
 
   const reservationsFor = (date: string) => {

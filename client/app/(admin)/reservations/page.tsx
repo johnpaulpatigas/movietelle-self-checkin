@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { ReservationsView } from "@/components/reservations/reservations-view";
+import { PageSkeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
   title: "Reservations",
@@ -24,14 +25,7 @@ export default function ReservationsPage({
   searchParams: Promise<{ reservation?: string | string[] }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="flex flex-col gap-5">
-          <div className="h-16 animate-pulse rounded-card bg-surface" />
-          <div className="h-96 animate-pulse rounded-card bg-surface" />
-        </div>
-      }
-    >
+    <Suspense fallback={<PageSkeleton />}>
       <Content searchParams={searchParams} />
     </Suspense>
   );

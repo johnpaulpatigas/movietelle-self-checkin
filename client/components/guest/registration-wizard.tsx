@@ -30,12 +30,13 @@ import { Stepper } from "@/components/guest/stepper";
 import { SubmissionConfirmation } from "@/components/guest/submission-confirmation";
 import { useMockData } from "@/components/providers/mock-data-provider";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonStyles } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/form-controls";
 import { Field } from "@/components/ui/field";
 import { FileDropzone } from "@/components/ui/file-dropzone";
 import { Input, Select, Textarea } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { mockApi } from "@/services/mock/api";
 
 const idTypes = [
@@ -54,11 +55,11 @@ function draftKey(token: string) {
 function WizardSkeleton() {
   return (
     <div className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8">
-      <div className="mx-auto h-8 w-80 animate-pulse rounded-full bg-surface" />
-      <div className="mt-8 h-20 animate-pulse rounded-card bg-surface" />
+      <Skeleton className="mx-auto h-8 w-80 rounded-full bg-surface" />
+      <Skeleton className="mt-8 h-20 rounded-card bg-surface" />
       <div className="mt-5 grid gap-5 lg:grid-cols-[1.6fr_1fr]">
-        <div className="h-96 animate-pulse rounded-card bg-surface" />
-        <div className="h-96 animate-pulse rounded-card bg-surface" />
+        <Skeleton className="h-96 rounded-card bg-surface" />
+        <Skeleton className="h-96 rounded-card bg-surface" />
       </div>
     </div>
   );
@@ -80,7 +81,7 @@ function InvalidLink() {
       </p>
       <Link
         href="/check-in"
-        className="mt-6 inline-flex h-9 items-center justify-center rounded-control bg-primary px-4 text-sm font-medium text-white shadow-subtle transition-colors hover:bg-primary-hover"
+        className={buttonStyles({ variant: "primary", className: "mt-6" })}
       >
         Look up my booking
       </Link>
