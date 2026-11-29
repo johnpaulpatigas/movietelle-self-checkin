@@ -67,6 +67,20 @@ function patchById<T extends { id: string }>(
   return items.map((item) => (item.id === id ? { ...item, ...patch } : item));
 }
 
+function balanceForPayment(
+  total: number,
+  status: Payment["status"],
+  amount: number,
+): number {
+  if (status === "paid" || status === "refunded") {
+    return 0;
+  }
+  if (status === "partial") {
+    return Math.max(0, total - amount);
+  }
+  return total;
+}
+
 export function applyAction(data: AppData, action: DataAction): AppData {
   switch (action.type) {
     case "hydrate":
@@ -137,11 +151,30 @@ export function applyAction(data: AppData, action: DataAction): AppData {
       };
     case "room/upsert":
       return { ...data, rooms: replaceById(data.rooms, action.room) };
-    case "payment/update":
+    case "payment/update": {
+      const current = data.payments.find((payment) => payment.id === action.id);
+      if (!current) {
+        return data;
+      }
+      const payment = { ...current, ...action.patch };
+      const reservation = data.reservations.find(
+        (item) => item.id === payment.reservationId,
+      );
       return {
         ...data,
-        payments: patchById(data.payments, action.id, action.patch),
+        payments: replaceById(data.payments, payment),
+        reservations: reservation
+          ? patchById(data.reservations, reservation.id, {
+              paymentStatus: payment.status,
+              balance: balanceForPayment(
+                reservation.totalAmount,
+                payment.status,
+                payment.amount,
+              ),
+            })
+          : data.reservations,
       };
+    }
     case "task/update":
       return {
         ...data,

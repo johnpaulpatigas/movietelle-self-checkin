@@ -125,6 +125,8 @@ consistent 4px spacing rhythm.
 - `/properties` and `/properties/[propertyId]` manage property details and
   release conditions.
 - `/rooms` tracks room readiness and supports status changes.
+- `/guests` filters guest profiles by identity status and stay history, and
+  edits contact metadata without exposing documents.
 - Property scoping in the header applies across the staff views.
 
 ## Current limitations

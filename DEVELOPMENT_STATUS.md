@@ -1,6 +1,6 @@
 # Development status
 
-Last updated: Phase 7 — property and room management
+Last updated: Phase 8 — guest directory and profiles
 
 ## Completed
 
@@ -49,6 +49,10 @@ Last updated: Phase 7 — property and room management
       changes
 - [x] Admin shell URL reads moved behind Suspense so dynamic admin routes can
       prerender with Cache Components
+- [x] Guest directory with identity filters, stay history, profile drawer, and
+      editable contact details
+- [x] Shared guest/payment selectors and reservation balance sync for payment
+      edits
 - [x] Verification pipeline: typecheck, oxlint, Biome format check, production
       build
 
@@ -61,7 +65,6 @@ Last updated: Phase 7 — property and room management
 
 ## Not yet implemented
 
-- Guest directory and profiles
 - Payment records and settings screens
 - Staff operations foundation beyond dashboard tasks
 - Express backend integration

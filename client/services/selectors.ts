@@ -2,6 +2,7 @@ import { addDays, nightsBetween } from "@/lib/dates";
 import type {
   AppData,
   Guest,
+  Payment,
   Property,
   Registration,
   Reservation,
@@ -243,4 +244,181 @@ export function findConflicts(data: AppData): Array<{
 
 export function stayNights(reservation: Reservation): number {
   return nightsBetween(reservation.checkIn, reservation.checkOut);
+}
+
+export interface GuestDirectoryEntry {
+  guest: Guest;
+  reservations: Reservation[];
+  activeCount: number;
+  completedCount: number;
+  totalSpend: number;
+  lastStay: string | null;
+  idOnFile: boolean;
+}
+
+export function buildGuestDirectory(
+  data: AppData,
+  options: {
+    query?: string;
+    idStatus?: string;
+    propertyId?: string;
+  } = {},
+): GuestDirectoryEntry[] {
+  const term = options.query?.trim().toLowerCase() ?? "";
+
+  return data.guests
+    .map((guest) => {
+      const reservations = data.reservations.filter(
+        (reservation) =>
+          reservation.guestId === guest.id &&
+          (!options.propertyId ||
+            options.propertyId === "all" ||
+            reservation.propertyId === options.propertyId),
+      );
+      const activeCount = reservations.filter(
+        (reservation) =>
+          !["checked_out", "cancelled", "expired"].includes(
+            reservation.operationalStatus,
+          ),
+      ).length;
+      const completedCount = reservations.filter(
+        (reservation) => reservation.operationalStatus === "checked_out",
+      ).length;
+      const totalSpend = reservations
+        .filter(
+          (reservation) =>
+            !["cancelled", "expired"].includes(reservation.operationalStatus),
+        )
+        .reduce((total, reservation) => {
+          const paid = data.payments.find(
+            (payment) =>
+              payment.reservationId === reservation.id &&
+              payment.status === "paid",
+          );
+          return total + (paid?.amount ?? 0);
+        }, 0);
+      const lastStay =
+        reservations
+          .map((reservation) => reservation.checkIn)
+          .toSorted()
+          .at(-1) ?? null;
+
+      return {
+        guest,
+        reservations,
+        activeCount,
+        completedCount,
+        totalSpend,
+        lastStay,
+        idOnFile: Boolean(
+          guest.idType && guest.idNumber && guest.idSubmittedAt,
+        ),
+      };
+    })
+    .filter((entry) => {
+      if (
+        options.propertyId &&
+        options.propertyId !== "all" &&
+        entry.reservations.length === 0
+      ) {
+        return false;
+      }
+      if (options.idStatus === "verified" && !entry.idOnFile) {
+        return false;
+      }
+      if (options.idStatus === "pending" && entry.idOnFile) {
+        return false;
+      }
+      if (!term) {
+        return true;
+      }
+      return [
+        entry.guest.fullName,
+        entry.guest.email,
+        entry.guest.phone,
+        entry.guest.city,
+        entry.guest.country,
+        ...entry.guest.tags,
+      ].some((value) => value.toLowerCase().includes(term));
+    })
+    .toSorted((first, second) =>
+      first.guest.fullName.localeCompare(second.guest.fullName),
+    );
+}
+
+export interface PaymentLedgerEntry {
+  payment: Payment;
+  reservation: Reservation | undefined;
+  guest: Guest | undefined;
+  property: Property | undefined;
+  code: string;
+}
+
+export function buildPaymentLedger(
+  data: AppData,
+  options: {
+    query?: string;
+    status?: string;
+    method?: string;
+    propertyId?: string;
+  } = {},
+): PaymentLedgerEntry[] {
+  const term = options.query?.trim().toLowerCase() ?? "";
+
+  return data.payments
+    .map((payment) => {
+      const reservation = data.reservations.find(
+        (item) => item.id === payment.reservationId,
+      );
+      const guest = reservation
+        ? data.guests.find((item) => item.id === reservation.guestId)
+        : undefined;
+      const property = reservation
+        ? data.properties.find((item) => item.id === reservation.propertyId)
+        : undefined;
+      return {
+        payment,
+        reservation,
+        guest,
+        property,
+        code: reservation?.code ?? "—",
+      };
+    })
+    .filter((entry) => {
+      if (
+        options.status &&
+        options.status !== "all" &&
+        entry.payment.status !== options.status
+      ) {
+        return false;
+      }
+      if (
+        options.method &&
+        options.method !== "all" &&
+        entry.payment.method !== options.method
+      ) {
+        return false;
+      }
+      if (
+        options.propertyId &&
+        options.propertyId !== "all" &&
+        entry.reservation?.propertyId !== options.propertyId
+      ) {
+        return false;
+      }
+      if (!term) {
+        return true;
+      }
+      return [
+        entry.payment.reference,
+        entry.code,
+        entry.guest?.fullName ?? "",
+        entry.guest?.email ?? "",
+        entry.property?.name ?? "",
+        entry.payment.method,
+      ].some((value) => value.toLowerCase().includes(term));
+    })
+    .toSorted((first, second) =>
+      second.payment.paidAt.localeCompare(first.payment.paidAt),
+    );
 }
