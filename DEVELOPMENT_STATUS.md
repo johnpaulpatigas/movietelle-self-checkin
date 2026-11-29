@@ -6,10 +6,9 @@ Last updated: 29 November 2026 — production browser acceptance complete
 
 The earlier refinement milestones (1–6) are complete and committed. This
 follow-up milestone added production-mode browser acceptance testing against
-the built Next.js server on `http://localhost:3100`. The fixes and acceptance
-suite are committed in grouped Conventional Commits; nothing was pushed. The
-pre-existing uncommitted Playwright config/dependency changes were deliberately
-preserved and left for their owner to commit.
+the built Next.js server on `http://localhost:3100`. The fixes, acceptance
+suite, and Playwright setup are committed in grouped Conventional Commits; the
+working tree is clean and nothing was pushed.
 
 Final verification:
 
@@ -17,10 +16,10 @@ Final verification:
 - `npm run typecheck --workspace=@movietelle/client` — pass
 - `npm run lint` — pass for client and server
 - `npm run build --workspace=@movietelle/client` — pass, 20 routes
-- `npm run format:check` — fails only on three files outside this milestone:
-  `playwright.config.ts` and `tests/example.spec.ts` (pre-existing uncommitted
-  files) and `artifacts/test-results/.last-run.json` (generated output). All
-  files touched here were formatted with Biome and produce no format errors.
+- `npm run format:check` — fails only on two files outside tracked work:
+  `tests/example.spec.ts` (pre-existing ignored Playwright example) and
+  `artifacts/test-results/.last-run.json` (generated output). All committed
+  files were formatted with Biome and produce no format errors.
 
 This was a frontend-only refinement and acceptance pass. The Express workspace
 stays a scaffold and no new runtime dependencies were added; Playwright was
@@ -254,7 +253,7 @@ Current state and section N of the report.
 | `npm run typecheck --workspace=@movietelle/client`       | pass — strict TypeScript                           |
 | `npm run lint`                                           | pass — client and server                           |
 | `npm run build --workspace=@movietelle/client`           | pass — 20 routes                                   |
-| `npm run format:check`                                   | limited — 3 pre-existing/generated files fail      |
+| `npm run format:check`                                   | limited — 2 ignored/generated files fail           |
 | Production HTTP smoke check                              | pass — all sampled routes HTTP 200                 |
 
 Browser automation was available for this milestone, but screenshot visual
