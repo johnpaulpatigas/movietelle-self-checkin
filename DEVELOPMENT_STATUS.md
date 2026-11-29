@@ -1,6 +1,6 @@
 # Development status
 
-Last updated: Phase 5 — reservations and operations desks
+Last updated: Phase 6 — calendar and portfolio foundation
 
 ## Completed
 
@@ -41,6 +41,8 @@ Last updated: Phase 5 — reservations and operations desks
 - [x] Dedicated check-in operations desk with registration/arrival guidance
 - [x] Dedicated check-out operations desk with departure records and staff
       completion actions
+- [x] Calendar with month navigation, arrival/in-house/departure markers, date
+      detail dialog, and room overlap detection
 - [x] Verification pipeline: typecheck, oxlint, Biome format check, production
       build
 
@@ -53,7 +55,6 @@ Last updated: Phase 5 — reservations and operations desks
 
 ## Not yet implemented
 
-- Calendar and conflict detection
 - Property and room management screens
 - Guest directory and profiles
 - Payment records and settings screens
