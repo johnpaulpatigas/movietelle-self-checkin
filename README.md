@@ -7,10 +7,10 @@ implemented yet; all current data and workflows are simulated locally.
 
 ## Workspaces
 
-| Workspace                        | Description                              |
-| -------------------------------- | ---------------------------------------- |
-| [`@movietelle/client`](./client) | Next.js App Router frontend (prototype)  |
-| [`@movietelle/server`](./server) | Express + TypeScript API scaffold        |
+| Workspace                        | Description                             |
+| -------------------------------- | --------------------------------------- |
+| [`@movietelle/client`](./client) | Next.js App Router frontend (prototype) |
+| [`@movietelle/server`](./server) | Express + TypeScript API scaffold       |
 
 ## Getting started
 
@@ -69,18 +69,18 @@ shadcn/ui, Material UI, Ant Design, Chakra, Mantine, or DaisyUI is used.
 Tokens are defined in `client/app/globals.css` and exposed through Tailwind v4
 utilities:
 
-| Token       | Value     | Utility examples          |
-| ----------- | --------- | ------------------------- |
-| Primary     | `#334B3B` | `bg-primary`, `text-primary` |
-| Secondary   | `#687D68` | `text-secondary`          |
-| Background  | `#F6F5F0` | `bg-canvas`               |
-| Surface     | `#FFFFFF` | `bg-surface`              |
-| Primary text| `#242B25` | `text-ink`                |
-| Secondary text | `#777D75` | `text-muted`           |
-| Border      | `#E7E7DF` | `border-line`             |
-| Success     | `#38845B` | `text-success`            |
-| Warning     | `#C28A3D` | `text-warning`            |
-| Error       | `#C45D55` | `text-danger`             |
+| Token          | Value     | Utility examples             |
+| -------------- | --------- | ---------------------------- |
+| Primary        | `#334B3B` | `bg-primary`, `text-primary` |
+| Secondary      | `#687D68` | `text-secondary`             |
+| Background     | `#F6F5F0` | `bg-canvas`                  |
+| Surface        | `#FFFFFF` | `bg-surface`                 |
+| Primary text   | `#242B25` | `text-ink`                   |
+| Secondary text | `#777D75` | `text-muted`                 |
+| Border         | `#E7E7DF` | `border-line`                |
+| Success        | `#38845B` | `text-success`               |
+| Warning        | `#C28A3D` | `text-warning`               |
+| Error          | `#C45D55` | `text-danger`                |
 
 Typography uses Geist Sans with an Inter fallback. Component styles favor
 subtle borders, restrained shadows, 8px control radii, 12px card radii, and a
@@ -94,6 +94,8 @@ consistent 4px spacing rhythm.
 - `mockApi` implements the future API contract with simulated latency for
   booking verification and registration submission.
 - Booking tokens, IDs, addresses, and emails are fictional examples.
+- Time-dependent values are read after mount through `TodayProvider` because
+  Next.js 16 Cache Components rejects `new Date()` during prerendering.
 - Registration completion never marks a guest as checked in. Arrival
   confirmation, check-in activation, and check-out are separate staff actions.
 - Static property QR codes initiate booking lookup; they do not grant access.

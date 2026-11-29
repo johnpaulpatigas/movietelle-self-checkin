@@ -1,6 +1,6 @@
 # Development status
 
-Last updated: Phase 2 — application shell
+Last updated: Phase 3 — administrator dashboard
 
 ## Completed
 
@@ -18,15 +18,23 @@ Last updated: Phase 2 — application shell
 - [x] Root public entry page with demo guest links
 - [x] Responsive admin shell: sidebar, mobile navigation, header, global
       search, property selector, notification menu, user menu
+- [x] Administrator dashboard: operational metrics, 14-day occupancy/revenue
+      chart, arrivals and departures, recent activity, staff task readiness
+- [x] Shared check-in operations queue with search, status filters, property
+      scoping, registration progress, and detail drawer
+- [x] Simulated staff actions: mark under review, approve and release manual
+      access, confirm arrival, complete check-out, send reminder
+- [x] Safe time access via mounted `TodayProvider` (required by Next.js 16
+      Cache Components)
 - [x] Verification pipeline: typecheck, oxlint, Biome format check, production
       build
 
 ## Partially implemented
 
-- [ ] Administrator dashboard — shell ready, metrics and operations panels
-      are next
 - [ ] Guest portal — design foundation and public entry ready; booking lookup,
       registration workflow, and check-out flow are next
+- [ ] Check-in queue — dashboard preview and actions implemented; dedicated
+      full-page route is next
 
 ## Not yet implemented
 

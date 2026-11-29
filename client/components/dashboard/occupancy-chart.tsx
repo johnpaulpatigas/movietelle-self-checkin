@@ -1,0 +1,151 @@
+"use client";
+
+import { useState } from "react";
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { useMockData } from "@/components/providers/mock-data-provider";
+import { usePropertyFilter } from "@/components/providers/property-provider";
+import { useToday } from "@/hooks/use-today";
+import { formatCompactCurrency } from "@/lib/format";
+import { buildOperationsSeries } from "@/services/selectors";
+import { cn } from "@/lib/cn";
+
+type Metric = "occupancy" | "revenue";
+
+export function OccupancyChart() {
+  const { data } = useMockData();
+  const { selectedPropertyId } = usePropertyFilter();
+  const today = useToday();
+  const [metric, setMetric] = useState<Metric>("occupancy");
+
+  const scoped =
+    selectedPropertyId === "all"
+      ? data
+      : {
+          ...data,
+          rooms: data.rooms.filter(
+            (room) => room.propertyId === selectedPropertyId,
+          ),
+          reservations: data.reservations.filter(
+            (reservation) => reservation.propertyId === selectedPropertyId,
+          ),
+          payments: data.payments.filter((payment) =>
+            data.reservations.some(
+              (reservation) =>
+                reservation.id === payment.reservationId &&
+                reservation.propertyId === selectedPropertyId,
+            ),
+          ),
+        };
+  const series = today ? buildOperationsSeries(scoped, today, 14) : [];
+
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h3 className="text-sm font-semibold text-ink">Operational trend</h3>
+          <p className="mt-0.5 text-xs text-muted">
+            Last 14 days ·{" "}
+            {metric === "occupancy" ? "room occupancy" : "collected revenue"}
+          </p>
+        </div>
+        <div className="flex rounded-control bg-canvas p-0.5">
+          {(["occupancy", "revenue"] as const).map((item) => (
+            <button
+              key={item}
+              type="button"
+              onClick={() => setMetric(item)}
+              className={cn(
+                "rounded-md px-2.5 py-1.5 text-[11px] font-medium capitalize transition-colors",
+                metric === item
+                  ? "bg-surface text-ink shadow-subtle"
+                  : "text-muted hover:text-ink",
+              )}
+            >
+              {item}
+            </button>
+          ))}
+        </div>
+      </div>
+      {!today ? (
+        <div className="mt-4 h-[220px] w-full animate-pulse rounded-lg bg-canvas" />
+      ) : null}
+      <div className={`mt-4 h-[220px] w-full ${today ? "" : "hidden"}`}>
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart
+            data={series}
+            margin={{ top: 8, right: 6, bottom: 0, left: -14 }}
+          >
+            <defs>
+              <linearGradient id="metricFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#334B3B" stopOpacity={0.22} />
+                <stop offset="100%" stopColor="#334B3B" stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid
+              vertical={false}
+              stroke="#E7E7DF"
+              strokeDasharray="3 3"
+            />
+            <XAxis
+              dataKey="label"
+              axisLine={false}
+              tickLine={false}
+              interval={2}
+              tick={{ fontSize: 10, fill: "#777D75" }}
+            />
+            <YAxis
+              axisLine={false}
+              tickLine={false}
+              width={48}
+              tick={{ fontSize: 10, fill: "#777D75" }}
+              tickFormatter={(value: number) =>
+                metric === "occupancy"
+                  ? `${value}%`
+                  : formatCompactCurrency(value)
+              }
+            />
+            <Tooltip
+              contentStyle={{
+                border: "1px solid #E7E7DF",
+                borderRadius: 8,
+                fontSize: 12,
+                boxShadow: "0 8px 24px rgb(36 43 37 / 0.10)",
+              }}
+              labelStyle={{ color: "#777D75", fontSize: 11 }}
+              formatter={(value) => {
+                const numeric = Number(value ?? 0);
+                return [
+                  metric === "occupancy"
+                    ? `${numeric}% occupied`
+                    : formatCompactCurrency(numeric),
+                  metric === "occupancy" ? "Occupancy" : "Revenue",
+                ];
+              }}
+            />
+            <Area
+              type="monotone"
+              dataKey={metric}
+              stroke="#334B3B"
+              strokeWidth={2}
+              fill="url(#metricFill)"
+              activeDot={{
+                r: 4,
+                fill: "#334B3B",
+                stroke: "#FFFFFF",
+                strokeWidth: 2,
+              }}
+            />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}

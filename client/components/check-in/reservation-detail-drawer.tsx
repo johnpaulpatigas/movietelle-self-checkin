@@ -1,0 +1,382 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import {
+  CalendarDays,
+  Check,
+  CircleCheck,
+  Clock,
+  FileText,
+  KeyRound,
+  Lock,
+  MapPin,
+  UserRound,
+} from "lucide-react";
+import { useMockData } from "@/components/providers/mock-data-provider";
+import { useToday } from "@/hooks/use-today";
+import { Badge, StatusBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Drawer } from "@/components/ui/drawer";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Progress } from "@/components/ui/progress";
+import { useToast } from "@/components/ui/toast";
+import { formatCurrency } from "@/lib/format";
+import { formatDate, formatDateTime } from "@/lib/dates";
+import {
+  accessEligibility,
+  enrichReservation,
+  registrationProgress,
+  stayNights,
+} from "@/services/selectors";
+
+function DetailRow({
+  icon,
+  label,
+  value,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-start gap-3 py-2.5">
+      <span className="mt-0.5 text-muted">{icon}</span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[11px] text-muted">{label}</p>
+        <div className="mt-0.5 text-[13px] leading-5 text-ink">{value}</div>
+      </div>
+    </div>
+  );
+}
+
+export function ReservationDetailDrawer({
+  reservationId,
+  onClose,
+}: {
+  reservationId: string | null;
+  onClose: () => void;
+}) {
+  const router = useRouter();
+  const {
+    data,
+    markUnderReview,
+    approveRegistration,
+    confirmArrival,
+    completeCheckout,
+  } = useMockData();
+  const { toast } = useToast();
+  const today = useToday();
+
+  if (!reservationId) {
+    return null;
+  }
+
+  const enriched = data.reservations
+    .filter((reservation) => reservation.id === reservationId)
+    .map((reservation) => enrichReservation(data, reservation))[0];
+
+  if (!enriched) {
+    return null;
+  }
+
+  const { reservation, guest, property, room, registration } = enriched;
+  const steps = [
+    {
+      label: "Registered",
+      done: ["submitted", "under_review", "approved"].includes(
+        reservation.registrationStatus,
+      ),
+    },
+    {
+      label: "Identity reviewed",
+      done: reservation.registrationStatus === "approved",
+    },
+    {
+      label: "Arrival confirmed",
+      done: ["checked_in", "checked_out"].includes(
+        reservation.operationalStatus,
+      ),
+    },
+    {
+      label: "Checked out",
+      done: reservation.operationalStatus === "checked_out",
+    },
+  ];
+  const unlocked = Boolean(reservation.accessReleasedAt);
+  const eligibility = accessEligibility(
+    data,
+    reservation,
+    today || reservation.checkIn,
+  );
+  const canMarkUnderReview = reservation.registrationStatus === "submitted";
+  const canApprove = reservation.registrationStatus === "under_review";
+  const canArrive = reservation.operationalStatus === "ready_for_arrival";
+  const canCheckout = reservation.operationalStatus === "checked_in";
+
+  const openReservation = () => {
+    onClose();
+    router.push(`/reservations?reservation=${reservation.id}`);
+  };
+
+  return (
+    <Drawer
+      open
+      onClose={onClose}
+      title={`${guest.fullName} · ${reservation.code}`}
+      description={`${property.name} · ${room.name}`}
+      footer={
+        <>
+          <Button variant="outline" size="sm" onClick={openReservation}>
+            Full reservation
+          </Button>
+          {canMarkUnderReview ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                markUnderReview(reservation.id);
+                toast.info("Registration sent for review");
+              }}
+            >
+              Mark under review
+            </Button>
+          ) : null}
+          {canApprove ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                approveRegistration(reservation.id);
+                toast.success("Access instructions released", {
+                  description:
+                    "Registration approved. The guest can now view manual access details.",
+                });
+              }}
+            >
+              Approve & release
+            </Button>
+          ) : null}
+          {canArrive ? (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                confirmArrival(reservation.id);
+                toast.success("Arrival confirmed", {
+                  description: `${guest.fullName} is now checked in. Registration status is unchanged.`,
+                });
+              }}
+            >
+              Confirm arrival
+            </Button>
+          ) : null}
+          {canCheckout ? (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                completeCheckout(reservation.id);
+                toast.success("Check-out completed");
+              }}
+            >
+              Complete check-out
+            </Button>
+          ) : null}
+          {!canMarkUnderReview &&
+          !canApprove &&
+          !canArrive &&
+          !canCheckout &&
+          !["checked_out", "cancelled", "expired"].includes(
+            reservation.operationalStatus,
+          ) ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() =>
+                toast.info("Reminder queued (simulated)", {
+                  description: `A registration reminder would be sent to ${guest.email}.`,
+                })
+              }
+            >
+              Send reminder
+            </Button>
+          ) : null}
+        </>
+      }
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <StatusBadge status={reservation.operationalStatus} />
+        <Badge tone="primary">
+          Registration: {reservation.registrationStatus.replaceAll("_", " ")}
+        </Badge>
+        <Badge
+          tone={reservation.paymentStatus === "paid" ? "success" : "warning"}
+        >
+          {formatCurrency(reservation.balance)} balance
+        </Badge>
+      </div>
+
+      <section className="mt-6">
+        <div className="mb-3 flex items-center justify-between">
+          <h3 className="text-xs font-semibold text-ink">Guest journey</h3>
+          <span className="text-[11px] text-muted">
+            {registrationProgress(registration, reservation.registrationStatus)}
+            % registered
+          </span>
+        </div>
+        <Progress
+          value={registrationProgress(
+            registration,
+            reservation.registrationStatus,
+          )}
+        />
+        <div className="mt-4 grid grid-cols-2 gap-y-3">
+          {steps.map((step) => (
+            <div key={step.label} className="flex items-center gap-2 text-xs">
+              <span
+                className={`flex size-4 items-center justify-center rounded-full ${
+                  step.done
+                    ? "bg-success/12 text-success"
+                    : "bg-canvas text-muted"
+                }`}
+              >
+                {step.done ? (
+                  <Check className="size-2.5" strokeWidth={3} aria-hidden />
+                ) : (
+                  <span className="size-1.5 rounded-full bg-current" />
+                )}
+              </span>
+              <span className={step.done ? "text-ink" : "text-muted"}>
+                {step.label}
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="mt-6 rounded-card border border-line bg-canvas/40 p-4">
+        <h3 className="mb-1 text-xs font-semibold text-ink">Stay details</h3>
+        <DetailRow
+          icon={<CalendarDays className="size-4" aria-hidden />}
+          label="Dates"
+          value={`${formatDate(reservation.checkIn)} → ${formatDate(reservation.checkOut)} · ${stayNights(reservation)} nights`}
+        />
+        <DetailRow
+          icon={<MapPin className="size-4" aria-hidden />}
+          label="Assignment"
+          value={`${property.name} · ${room.name}`}
+        />
+        <DetailRow
+          icon={<UserRound className="size-4" aria-hidden />}
+          label="Party"
+          value={`${reservation.adults} adults · ${reservation.children} children`}
+        />
+        <DetailRow
+          icon={<Clock className="size-4" aria-hidden />}
+          label="Total"
+          value={`${formatCurrency(reservation.totalAmount)} · ${reservation.paymentStatus}`}
+        />
+      </section>
+
+      <section className="mt-6">
+        <h3 className="mb-2 text-xs font-semibold text-ink">Primary guest</h3>
+        <div className="rounded-card border border-line p-4 text-[13px] leading-6">
+          <p className="font-medium text-ink">
+            {registration?.primaryGuest.fullName ?? guest.fullName}
+          </p>
+          <p className="text-muted">
+            {registration?.primaryGuest.email ?? guest.email}
+          </p>
+          <p className="text-muted">
+            {registration?.primaryGuest.phone ?? guest.phone}
+          </p>
+          <p className="text-muted">
+            {registration?.primaryGuest.address ?? guest.address},{" "}
+            {registration?.primaryGuest.city ?? guest.city}
+          </p>
+          {registration?.occupants.length ? (
+            <p className="mt-2 text-muted">
+              Additional occupants:{" "}
+              {registration.occupants.map((item) => item.fullName).join(", ")}
+            </p>
+          ) : null}
+        </div>
+        <div className="mt-3 flex items-center gap-2 rounded-control border border-line px-3 py-2.5 text-xs">
+          <FileText className="size-4 text-muted" aria-hidden />
+          <span className="text-muted">Identification</span>
+          <span className="ml-auto font-medium text-ink">
+            {registration?.identification.documentName
+              ? `${registration.identification.type} · submitted`
+              : "Not submitted"}
+          </span>
+        </div>
+        {registration?.reviewNote ? (
+          <p className="mt-2 text-xs leading-5 text-warning">
+            Review note: {registration.reviewNote}
+          </p>
+        ) : null}
+      </section>
+
+      <section className="mt-6">
+        <div className="mb-2 flex items-center justify-between">
+          <h3 className="text-xs font-semibold text-ink">Manual room access</h3>
+          <Badge tone={unlocked ? "success" : "neutral"}>
+            {unlocked ? "Unlocked" : "Locked"}
+          </Badge>
+        </div>
+        {unlocked ? (
+          <div className="divide-y divide-line rounded-card border border-line">
+            {property.accessInstructions.map((instruction) => (
+              <div key={instruction.id} className="p-3.5">
+                <div className="flex items-center gap-2">
+                  <KeyRound className="size-3.5 text-primary" aria-hidden />
+                  <p className="text-[13px] font-medium text-ink">
+                    {instruction.label}
+                  </p>
+                </div>
+                <p className="mt-1.5 text-xs leading-5 text-muted">
+                  {instruction.details}
+                </p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-card border border-dashed border-line bg-canvas/40 p-4">
+            <div className="flex items-center gap-2 text-muted">
+              <Lock className="size-4" aria-hidden />
+              <p className="text-[13px] font-medium">
+                Release conditions not met
+              </p>
+            </div>
+            <ul className="mt-3 space-y-1.5 text-xs leading-5 text-muted">
+              {eligibility.reasons.map((reason) => (
+                <li key={reason}>• {reason}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <p className="mt-2 text-[11px] leading-5 text-muted">
+          Manual access only. No smart lock integration is included in this
+          prototype.
+        </p>
+      </section>
+
+      {reservation.checkedInAt ? (
+        <section className="mt-6 rounded-control bg-success/8 p-3 text-xs text-success">
+          <div className="flex items-center gap-2">
+            <CircleCheck className="size-4" aria-hidden />
+            Checked in {formatDateTime(reservation.checkedInAt)}
+          </div>
+        </section>
+      ) : null}
+
+      {!registration ? (
+        <EmptyState
+          className="mt-6 border border-dashed border-line"
+          title="No registration record yet"
+          description="The guest has not started the pre-arrival form for this booking."
+        />
+      ) : null}
+    </Drawer>
+  );
+}
