@@ -9,6 +9,11 @@ import {
 
 async function openUpdateMenu(page: Page, reference: string) {
   const row = page.getByRole("row", { name: new RegExp(reference) });
+  if (!(await row.isVisible())) {
+    await page
+      .getByRole("searchbox", { name: "Search payments" })
+      .fill(reference);
+  }
   await row.getByRole("button", { name: "Update" }).click();
   await expect(page.getByRole("menu")).toBeVisible();
 }
@@ -91,6 +96,9 @@ test.describe("payments ledger", () => {
     await expect(page.getByText("₱11,700").first()).toBeVisible();
 
     await page.goto("/admin/check-in");
+    await page
+      .getByRole("searchbox", { name: "Search check-in queue" })
+      .fill("MTL-48305");
     const row = page.getByRole("row", { name: /MTL-48305/ });
     await row.getByRole("button", { name: "Inspect" }).click();
     await expect(page.getByText(/Payment must be cleared/)).toBeVisible();

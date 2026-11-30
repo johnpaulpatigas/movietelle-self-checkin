@@ -18,6 +18,7 @@ import { z } from "zod";
 import { PageHeader } from "@/components/layout/page-header";
 import { useMockData } from "@/components/providers/mock-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
+import { usePagination } from "@/hooks/use-pagination";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -26,6 +27,7 @@ import { DropdownMenu } from "@/components/ui/dropdown";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { Input, SearchInput, Select, Textarea } from "@/components/ui/input";
+import { Pagination } from "@/components/ui/pagination";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/ui/stat-card";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
@@ -318,6 +320,10 @@ export function RoomsView() {
     [data.rooms, data.properties, selectedPropertyId, status, query],
   );
 
+  const pagination = usePagination(rooms, {
+    resetKey: `${query}|${status}|${selectedPropertyId}`,
+  });
+
   if (!ready) {
     return <PageSkeleton />;
   }
@@ -428,99 +434,112 @@ export function RoomsView() {
           />
         </div>
         {rooms.length ? (
-          <Table>
-            <Thead>
-              <tr>
-                <Th>Room</Th>
-                <Th>Property</Th>
-                <Th>Capacity</Th>
-                <Th>Rate</Th>
-                <Th>Status</Th>
-                <Th>Readiness</Th>
-                <Th className="text-right">Action</Th>
-              </tr>
-            </Thead>
-            <Tbody>
-              {rooms.map((room) => {
-                const property = data.properties.find(
-                  (item) => item.id === room.propertyId,
-                );
-                return (
-                  <Tr key={room.id}>
-                    <Td>
-                      <p className="text-[13px] font-medium text-ink">
-                        {room.name}
-                      </p>
-                      <p className="text-[11px] text-muted">
-                        {room.type} · {room.floor} · {room.sizeSqm} sqm
-                      </p>
-                    </Td>
-                    <Td className="text-[13px] text-muted">
-                      {property?.name ?? "—"}
-                    </Td>
-                    <Td className="text-[13px] text-muted">
-                      {room.capacity} guests
-                    </Td>
-                    <Td className="text-[13px] font-medium text-ink">
-                      {formatCurrency(room.ratePerNight)}
-                    </Td>
-                    <Td>
-                      <StatusBadge status={room.status} />
-                    </Td>
-                    <Td>
-                      <p className="max-w-44 truncate text-[12px] text-muted">
-                        {room.readinessNote}
-                      </p>
-                      <p className="text-[10px] text-muted">
-                        {formatDateTime(room.lastInspectedAt)}
-                      </p>
-                    </Td>
-                    <Td className="text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setEditingId(room.id)}
-                        >
-                          <Pencil className="size-3.5" aria-hidden />
-                          Edit
-                        </Button>
-                        <DropdownMenu
-                          label="Status"
-                          size="sm"
-                          variant="ghost"
-                          items={[
-                            ...quickStatuses.map((item) => ({
-                              label: item.label,
-                              icon: item.icon,
-                              disabled: room.status === item.value,
-                              onSelect: () => {
-                                upsertRoom({ ...room, status: item.value });
-                                toast.success(
-                                  `${room.name} marked ${item.value}`,
-                                );
+          <>
+            <Table>
+              <Thead>
+                <tr>
+                  <Th>Room</Th>
+                  <Th>Property</Th>
+                  <Th>Capacity</Th>
+                  <Th>Rate</Th>
+                  <Th>Status</Th>
+                  <Th>Readiness</Th>
+                  <Th className="text-right">Action</Th>
+                </tr>
+              </Thead>
+              <Tbody>
+                {pagination.items.map((room) => {
+                  const property = data.properties.find(
+                    (item) => item.id === room.propertyId,
+                  );
+                  return (
+                    <Tr key={room.id}>
+                      <Td>
+                        <p className="text-[13px] font-medium text-ink">
+                          {room.name}
+                        </p>
+                        <p className="text-[11px] text-muted">
+                          {room.type} · {room.floor} · {room.sizeSqm} sqm
+                        </p>
+                      </Td>
+                      <Td className="text-[13px] text-muted">
+                        {property?.name ?? "—"}
+                      </Td>
+                      <Td className="text-[13px] text-muted">
+                        {room.capacity} guests
+                      </Td>
+                      <Td className="text-[13px] font-medium text-ink">
+                        {formatCurrency(room.ratePerNight)}
+                      </Td>
+                      <Td>
+                        <StatusBadge status={room.status} />
+                      </Td>
+                      <Td>
+                        <p className="max-w-44 truncate text-[12px] text-muted">
+                          {room.readinessNote}
+                        </p>
+                        <p className="text-[10px] text-muted">
+                          {formatDateTime(room.lastInspectedAt)}
+                        </p>
+                      </Td>
+                      <Td className="text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setEditingId(room.id)}
+                          >
+                            <Pencil className="size-3.5" aria-hidden />
+                            Edit
+                          </Button>
+                          <DropdownMenu
+                            label="Status"
+                            size="sm"
+                            variant="ghost"
+                            items={[
+                              ...quickStatuses.map((item) => ({
+                                label: item.label,
+                                icon: item.icon,
+                                disabled: room.status === item.value,
+                                onSelect: () => {
+                                  upsertRoom({ ...room, status: item.value });
+                                  toast.success(
+                                    `${room.name} marked ${item.value}`,
+                                  );
+                                },
+                              })),
+                              {
+                                label: "Mark occupied",
+                                icon: (
+                                  <BedDouble className="size-3.5" aria-hidden />
+                                ),
+                                disabled: room.status === "occupied",
+                                onSelect: () => {
+                                  upsertRoom({ ...room, status: "occupied" });
+                                  toast.success(`${room.name} marked occupied`);
+                                },
                               },
-                            })),
-                            {
-                              label: "Mark occupied",
-                              icon: (
-                                <BedDouble className="size-3.5" aria-hidden />
-                              ),
-                              disabled: room.status === "occupied",
-                              onSelect: () => {
-                                upsertRoom({ ...room, status: "occupied" });
-                                toast.success(`${room.name} marked occupied`);
-                              },
-                            },
-                          ]}
-                        />
-                      </div>
-                    </Td>
-                  </Tr>
-                );
-              })}
-            </Tbody>
-          </Table>
+                            ]}
+                          />
+                        </div>
+                      </Td>
+                    </Tr>
+                  );
+                })}
+              </Tbody>
+            </Table>
+            <Pagination
+              page={pagination.page}
+              totalPages={pagination.totalPages}
+              totalItems={pagination.totalItems}
+              pageSize={pagination.pageSize}
+              rangeStart={pagination.rangeStart}
+              rangeEnd={pagination.rangeEnd}
+              onPageChange={pagination.setPage}
+              onPageSizeChange={pagination.setPageSize}
+              label="Room pagination"
+            />
+          </>
         ) : (
           <EmptyState
             icon={<Search className="size-4" aria-hidden />}

@@ -12,6 +12,9 @@ import {
 
 async function inspect(page: Page, code: string) {
   const row = page.getByRole("row", { name: new RegExp(code) });
+  if (!(await row.isVisible())) {
+    await page.getByRole("searchbox").first().fill(code);
+  }
   await expect(row).toBeVisible();
   await row.getByRole("button", { name: "Inspect" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();

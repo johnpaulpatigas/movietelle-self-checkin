@@ -16,6 +16,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { useMockData } from "@/components/providers/mock-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
 import { useToday } from "@/hooks/use-today";
+import { usePagination } from "@/hooks/use-pagination";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button, buttonStyles } from "@/components/ui/button";
@@ -23,6 +24,7 @@ import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SearchInput } from "@/components/ui/input";
+import { Pagination } from "@/components/ui/pagination";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/ui/stat-card";
 import { Tabs } from "@/components/ui/tabs";
@@ -95,6 +97,10 @@ export function CheckOutView() {
         a.reservation.checkOut.localeCompare(b.reservation.checkOut),
       );
   }, [data, query, selectedPropertyId, status, todayValue]);
+
+  const pagination = usePagination(rows, {
+    resetKey: `${query}|${status}|${selectedPropertyId}|${todayValue}`,
+  });
 
   const selected = useMemo(
     () =>
@@ -192,74 +198,89 @@ export function CheckOutView() {
           />
         </div>
         {rows.length ? (
-          <Table>
-            <Thead>
-              <tr>
-                <Th>Guest</Th>
-                <Th>Reservation</Th>
-                <Th>Departure</Th>
-                <Th>Payment</Th>
-                <Th>Status</Th>
-                <Th className="text-right">Action</Th>
-              </tr>
-            </Thead>
-            <Tbody>
-              {rows.map(({ reservation, guest, property, room }) => (
-                <Tr key={reservation.id}>
-                  <Td>
-                    <div className="flex items-center gap-2.5">
-                      <Avatar name={guest.fullName} size="sm" />
-                      <div className="min-w-0">
-                        <p className="truncate text-[13px] font-medium text-ink">
-                          {guest.fullName}
+          <>
+            <Table>
+              <Thead>
+                <tr>
+                  <Th>Guest</Th>
+                  <Th>Reservation</Th>
+                  <Th>Departure</Th>
+                  <Th>Payment</Th>
+                  <Th>Status</Th>
+                  <Th className="text-right">Action</Th>
+                </tr>
+              </Thead>
+              <Tbody>
+                {pagination.items.map(
+                  ({ reservation, guest, property, room }) => (
+                    <Tr key={reservation.id}>
+                      <Td>
+                        <div className="flex items-center gap-2.5">
+                          <Avatar name={guest.fullName} size="sm" />
+                          <div className="min-w-0">
+                            <p className="truncate text-[13px] font-medium text-ink">
+                              {guest.fullName}
+                            </p>
+                            <p className="truncate text-[11px] text-muted">
+                              {guest.email}
+                            </p>
+                          </div>
+                        </div>
+                      </Td>
+                      <Td>
+                        <p className="font-mono text-xs text-ink">
+                          {reservation.code}
                         </p>
-                        <p className="truncate text-[11px] text-muted">
-                          {guest.email}
+                        <p className="mt-0.5 text-[11px] text-muted">
+                          {property.name} · {room.name}
                         </p>
-                      </div>
-                    </div>
-                  </Td>
-                  <Td>
-                    <p className="font-mono text-xs text-ink">
-                      {reservation.code}
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-muted">
-                      {property.name} · {room.name}
-                    </p>
-                  </Td>
-                  <Td>
-                    <p className="text-[13px] text-ink">
-                      {formatDate(reservation.checkOut)}
-                    </p>
-                    <p className="text-[11px] text-muted">
-                      {stayNights(reservation)} nights
-                    </p>
-                  </Td>
-                  <Td>
-                    <StatusBadge status={reservation.paymentStatus} />
-                    <p className="mt-1 text-[11px] text-muted">
-                      {reservation.balance > 0
-                        ? "Balance outstanding"
-                        : "Fully settled"}
-                    </p>
-                  </Td>
-                  <Td>
-                    <StatusBadge status={reservation.operationalStatus} />
-                  </Td>
-                  <Td className="text-right">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setSelectedId(reservation.id)}
-                    >
-                      Inspect
-                      <ArrowRight className="size-3.5" aria-hidden />
-                    </Button>
-                  </Td>
-                </Tr>
-              ))}
-            </Tbody>
-          </Table>
+                      </Td>
+                      <Td>
+                        <p className="text-[13px] text-ink">
+                          {formatDate(reservation.checkOut)}
+                        </p>
+                        <p className="text-[11px] text-muted">
+                          {stayNights(reservation)} nights
+                        </p>
+                      </Td>
+                      <Td>
+                        <StatusBadge status={reservation.paymentStatus} />
+                        <p className="mt-1 text-[11px] text-muted">
+                          {reservation.balance > 0
+                            ? "Balance outstanding"
+                            : "Fully settled"}
+                        </p>
+                      </Td>
+                      <Td>
+                        <StatusBadge status={reservation.operationalStatus} />
+                      </Td>
+                      <Td className="text-right">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setSelectedId(reservation.id)}
+                        >
+                          Inspect
+                          <ArrowRight className="size-3.5" aria-hidden />
+                        </Button>
+                      </Td>
+                    </Tr>
+                  ),
+                )}
+              </Tbody>
+            </Table>
+            <Pagination
+              page={pagination.page}
+              totalPages={pagination.totalPages}
+              totalItems={pagination.totalItems}
+              pageSize={pagination.pageSize}
+              rangeStart={pagination.rangeStart}
+              rangeEnd={pagination.rangeEnd}
+              onPageChange={pagination.setPage}
+              onPageSizeChange={pagination.setPageSize}
+              label="Departure pagination"
+            />
+          </>
         ) : (
           <EmptyState
             icon={<Search className="size-4" aria-hidden />}

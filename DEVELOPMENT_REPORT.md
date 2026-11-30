@@ -480,7 +480,7 @@ Current limitations:
 - No auth, RBAC, server validation, or audit trail.
 - No real file uploads, payment processing, smart locks, or notifications.
 - `autoReleaseAccess` is a saved preference with no automation behind it.
-- Bulk operations and pagination are not implemented.
+- Bulk operations are not implemented; list pagination is client-side only.
 - Reservation date and room reassignment editing is not yet available.
 - Staff task assignment beyond dashboard visibility is not implemented.
 - Prototype state is local to one browser via `localStorage`.
@@ -496,7 +496,7 @@ Recommended next steps:
    and cross-browser runs (Firefox/WebKit).
 5. Replace filename-only ID metadata with secure document handling.
 6. Run a formal accessibility audit with assistive technology.
-7. Add pagination, bulk actions, and editable booking dates/room assignment.
+7. Move pagination behind the API, and add bulk actions and editable booking dates/room assignment.
 
 ## P. Handoff and commit history
 

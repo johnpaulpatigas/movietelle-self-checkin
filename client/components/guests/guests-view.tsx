@@ -19,6 +19,7 @@ import { z } from "zod";
 import { PageHeader } from "@/components/layout/page-header";
 import { useMockData } from "@/components/providers/mock-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
+import { usePagination } from "@/hooks/use-pagination";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonStyles } from "@/components/ui/button";
@@ -27,6 +28,7 @@ import { Drawer } from "@/components/ui/drawer";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { Input, SearchInput, Select } from "@/components/ui/input";
+import { Pagination } from "@/components/ui/pagination";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/ui/stat-card";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
@@ -411,6 +413,10 @@ export function GuestsView({ initialGuestId }: { initialGuestId?: string }) {
     [data, query, idStatus, selectedPropertyId],
   );
 
+  const pagination = usePagination(entries, {
+    resetKey: `${query}|${idStatus}|${selectedPropertyId}`,
+  });
+
   const scoped = useMemo(
     () => buildGuestDirectory(data, { propertyId: selectedPropertyId }),
     [data, selectedPropertyId],
@@ -528,77 +534,95 @@ export function GuestsView({ initialGuestId }: { initialGuestId?: string }) {
           />
         </div>
         {entries.length ? (
-          <Table>
-            <Thead>
-              <tr>
-                <Th>Guest</Th>
-                <Th>Contact</Th>
-                <Th>Location</Th>
-                <Th>Identity</Th>
-                <Th>Stays</Th>
-                <Th>Last stay</Th>
-                <Th className="text-right">Action</Th>
-              </tr>
-            </Thead>
-            <Tbody>
-              {entries.map((entry) => (
-                <Tr key={entry.guest.id}>
-                  <Td>
-                    <div className="flex items-center gap-2.5">
-                      <Avatar name={entry.guest.fullName} size="sm" />
-                      <div className="min-w-0">
-                        <p className="text-[13px] font-medium text-ink">
-                          {entry.guest.fullName}
-                        </p>
-                        <div className="flex flex-wrap gap-1">
-                          {entry.guest.tags.slice(0, 2).map((tag) => (
-                            <span key={tag} className="text-[10px] text-muted">
-                              {tag}
-                            </span>
-                          ))}
+          <>
+            <Table>
+              <Thead>
+                <tr>
+                  <Th>Guest</Th>
+                  <Th>Contact</Th>
+                  <Th>Location</Th>
+                  <Th>Identity</Th>
+                  <Th>Stays</Th>
+                  <Th>Last stay</Th>
+                  <Th className="text-right">Action</Th>
+                </tr>
+              </Thead>
+              <Tbody>
+                {pagination.items.map((entry) => (
+                  <Tr key={entry.guest.id}>
+                    <Td>
+                      <div className="flex items-center gap-2.5">
+                        <Avatar name={entry.guest.fullName} size="sm" />
+                        <div className="min-w-0">
+                          <p className="text-[13px] font-medium text-ink">
+                            {entry.guest.fullName}
+                          </p>
+                          <div className="flex flex-wrap gap-1">
+                            {entry.guest.tags.slice(0, 2).map((tag) => (
+                              <span
+                                key={tag}
+                                className="text-[10px] text-muted"
+                              >
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </Td>
-                  <Td>
-                    <p className="text-[12px] text-ink">{entry.guest.email}</p>
-                    <p className="text-[11px] text-muted">
-                      {entry.guest.phone}
-                    </p>
-                  </Td>
-                  <Td className="text-[12px] text-muted">
-                    {entry.guest.city}, {entry.guest.country}
-                  </Td>
-                  <Td>
-                    <Badge tone={entry.idOnFile ? "success" : "warning"}>
-                      {entry.idOnFile ? "On file" : "Pending"}
-                    </Badge>
-                  </Td>
-                  <Td>
-                    <p className="text-[13px] font-medium text-ink">
-                      {entry.reservations.length}
-                    </p>
-                    <p className="text-[10px] text-muted">
-                      {entry.activeCount} active
-                    </p>
-                  </Td>
-                  <Td className="text-[12px] text-muted">
-                    {entry.lastStay ? formatDate(entry.lastStay) : "—"}
-                  </Td>
-                  <Td className="text-right">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setProfileId(entry.guest.id)}
-                    >
-                      <Pencil className="size-3.5" aria-hidden />
-                      Profile
-                    </Button>
-                  </Td>
-                </Tr>
-              ))}
-            </Tbody>
-          </Table>
+                    </Td>
+                    <Td>
+                      <p className="text-[12px] text-ink">
+                        {entry.guest.email}
+                      </p>
+                      <p className="text-[11px] text-muted">
+                        {entry.guest.phone}
+                      </p>
+                    </Td>
+                    <Td className="text-[12px] text-muted">
+                      {entry.guest.city}, {entry.guest.country}
+                    </Td>
+                    <Td>
+                      <Badge tone={entry.idOnFile ? "success" : "warning"}>
+                        {entry.idOnFile ? "On file" : "Pending"}
+                      </Badge>
+                    </Td>
+                    <Td>
+                      <p className="text-[13px] font-medium text-ink">
+                        {entry.reservations.length}
+                      </p>
+                      <p className="text-[10px] text-muted">
+                        {entry.activeCount} active
+                      </p>
+                    </Td>
+                    <Td className="text-[12px] text-muted">
+                      {entry.lastStay ? formatDate(entry.lastStay) : "—"}
+                    </Td>
+                    <Td className="text-right">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setProfileId(entry.guest.id)}
+                      >
+                        <Pencil className="size-3.5" aria-hidden />
+                        Profile
+                      </Button>
+                    </Td>
+                  </Tr>
+                ))}
+              </Tbody>
+            </Table>
+            <Pagination
+              page={pagination.page}
+              totalPages={pagination.totalPages}
+              totalItems={pagination.totalItems}
+              pageSize={pagination.pageSize}
+              rangeStart={pagination.rangeStart}
+              rangeEnd={pagination.rangeEnd}
+              onPageChange={pagination.setPage}
+              onPageSizeChange={pagination.setPageSize}
+              label="Guest pagination"
+            />
+          </>
         ) : (
           <EmptyState
             icon={<Search className="size-4" aria-hidden />}

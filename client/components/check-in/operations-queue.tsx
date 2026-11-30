@@ -5,11 +5,13 @@ import { ChevronRight, ClipboardCheck, Search } from "lucide-react";
 import { ReservationDetailDrawer } from "@/components/check-in/reservation-detail-drawer";
 import { useMockData } from "@/components/providers/mock-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
+import { usePagination } from "@/hooks/use-pagination";
 import { Avatar } from "@/components/ui/avatar";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SearchInput, Select } from "@/components/ui/input";
+import { Pagination } from "@/components/ui/pagination";
 import { Progress } from "@/components/ui/progress";
 import { Tabs } from "@/components/ui/tabs";
 import { Tbody, Td, Th, Thead, Tr, Table } from "@/components/ui/table";
@@ -58,6 +60,10 @@ export function OperationsQueue({
       .filter((item) => item !== null)
       .slice(0, compact ? 6 : undefined);
   }, [data, query, status, selectedPropertyId, compact]);
+
+  const pagination = usePagination(rows, {
+    resetKey: `${query}|${status}|${selectedPropertyId}|${compact}`,
+  });
 
   const needsAttention = useMemo(
     () =>
@@ -124,7 +130,7 @@ export function OperationsQueue({
             </tr>
           </Thead>
           <Tbody>
-            {rows.map(
+            {pagination.items.map(
               ({ reservation, guest, property, room, registration }) => (
                 <Tr key={reservation.id}>
                   <Td>
@@ -190,6 +196,19 @@ export function OperationsQueue({
           description="Try a different search term, status, or property."
         />
       )}
+      {!compact && rows.length ? (
+        <Pagination
+          page={pagination.page}
+          totalPages={pagination.totalPages}
+          totalItems={pagination.totalItems}
+          pageSize={pagination.pageSize}
+          rangeStart={pagination.rangeStart}
+          rangeEnd={pagination.rangeEnd}
+          onPageChange={pagination.setPage}
+          onPageSizeChange={pagination.setPageSize}
+          label="Check-in queue pagination"
+        />
+      ) : null}
       <ReservationDetailDrawer
         reservationId={selectedId}
         onClose={() => setSelectedId(null)}

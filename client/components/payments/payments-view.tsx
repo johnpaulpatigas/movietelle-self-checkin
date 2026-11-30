@@ -17,6 +17,7 @@ import { z } from "zod";
 import { PageHeader } from "@/components/layout/page-header";
 import { useMockData } from "@/components/providers/mock-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
+import { usePagination } from "@/hooks/use-pagination";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button, buttonStyles } from "@/components/ui/button";
@@ -26,6 +27,7 @@ import { DropdownMenu } from "@/components/ui/dropdown";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { Input, SearchInput, Select } from "@/components/ui/input";
+import { Pagination } from "@/components/ui/pagination";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/ui/stat-card";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
@@ -277,6 +279,10 @@ export function PaymentsView() {
     [data, query, status, method, selectedPropertyId],
   );
 
+  const pagination = usePagination(entries, {
+    resetKey: `${query}|${status}|${method}|${selectedPropertyId}`,
+  });
+
   const summary = useMemo(() => {
     const reservations = data.reservations.filter(
       (reservation) =>
@@ -421,135 +427,149 @@ export function PaymentsView() {
           />
         </div>
         {entries.length ? (
-          <Table>
-            <Thead>
-              <tr>
-                <Th>Reference</Th>
-                <Th>Guest</Th>
-                <Th>Booking</Th>
-                <Th>Method</Th>
-                <Th>Paid</Th>
-                <Th>Amount</Th>
-                <Th>Balance</Th>
-                <Th>Status</Th>
-                <Th className="text-right">Action</Th>
-              </tr>
-            </Thead>
-            <Tbody>
-              {entries.map((entry) => {
-                const quickActions: Array<{
-                  label: string;
-                  patch: Partial<Payment>;
-                  disabled: boolean;
-                }> = [
-                  {
-                    label: "Mark paid",
-                    patch: {
-                      status: "paid",
-                      refundedAmount: 0,
-                      amount:
-                        entry.reservation?.totalAmount ?? entry.payment.amount,
+          <>
+            <Table>
+              <Thead>
+                <tr>
+                  <Th>Reference</Th>
+                  <Th>Guest</Th>
+                  <Th>Booking</Th>
+                  <Th>Method</Th>
+                  <Th>Paid</Th>
+                  <Th>Amount</Th>
+                  <Th>Balance</Th>
+                  <Th>Status</Th>
+                  <Th className="text-right">Action</Th>
+                </tr>
+              </Thead>
+              <Tbody>
+                {pagination.items.map((entry) => {
+                  const quickActions: Array<{
+                    label: string;
+                    patch: Partial<Payment>;
+                    disabled: boolean;
+                  }> = [
+                    {
+                      label: "Mark paid",
+                      patch: {
+                        status: "paid",
+                        refundedAmount: 0,
+                        amount:
+                          entry.reservation?.totalAmount ??
+                          entry.payment.amount,
+                      },
+                      disabled: entry.payment.status === "paid",
                     },
-                    disabled: entry.payment.status === "paid",
-                  },
-                  {
-                    label: "Mark partial",
-                    patch: { status: "partial" },
-                    disabled: entry.payment.status === "partial",
-                  },
-                  {
-                    label: "Record refund",
-                    patch: {
-                      status: "refunded",
-                      refundedAmount: entry.payment.amount,
+                    {
+                      label: "Mark partial",
+                      patch: { status: "partial" },
+                      disabled: entry.payment.status === "partial",
                     },
-                    disabled:
-                      entry.payment.status === "refunded" ||
-                      entry.payment.amount === 0,
-                  },
-                  {
-                    label: "Mark overdue",
-                    patch: { status: "overdue" },
-                    disabled: entry.payment.status === "overdue",
-                  },
-                ];
-                return (
-                  <Tr key={entry.payment.id}>
-                    <Td>
-                      <p className="text-[13px] font-medium text-ink">
-                        {entry.payment.reference}
-                      </p>
-                      <p className="text-[10px] text-muted">Payment record</p>
-                    </Td>
-                    <Td>
-                      <div className="flex items-center gap-2">
-                        <Avatar
-                          name={entry.guest?.fullName ?? "Unknown"}
-                          size="sm"
-                        />
-                        <div className="min-w-0">
-                          <p className="text-[12px] font-medium text-ink">
-                            {entry.guest?.fullName ?? "Unlinked guest"}
-                          </p>
-                          <p className="truncate text-[10px] text-muted">
-                            {entry.guest?.email ?? "—"}
-                          </p>
+                    {
+                      label: "Record refund",
+                      patch: {
+                        status: "refunded",
+                        refundedAmount: entry.payment.amount,
+                      },
+                      disabled:
+                        entry.payment.status === "refunded" ||
+                        entry.payment.amount === 0,
+                    },
+                    {
+                      label: "Mark overdue",
+                      patch: { status: "overdue" },
+                      disabled: entry.payment.status === "overdue",
+                    },
+                  ];
+                  return (
+                    <Tr key={entry.payment.id}>
+                      <Td>
+                        <p className="text-[13px] font-medium text-ink">
+                          {entry.payment.reference}
+                        </p>
+                        <p className="text-[10px] text-muted">Payment record</p>
+                      </Td>
+                      <Td>
+                        <div className="flex items-center gap-2">
+                          <Avatar
+                            name={entry.guest?.fullName ?? "Unknown"}
+                            size="sm"
+                          />
+                          <div className="min-w-0">
+                            <p className="text-[12px] font-medium text-ink">
+                              {entry.guest?.fullName ?? "Unlinked guest"}
+                            </p>
+                            <p className="truncate text-[10px] text-muted">
+                              {entry.guest?.email ?? "—"}
+                            </p>
+                          </div>
                         </div>
-                      </div>
-                    </Td>
-                    <Td>
-                      <p className="text-[12px] text-ink">{entry.code}</p>
-                      <p className="max-w-40 truncate text-[10px] text-muted">
-                        {entry.property?.name ?? "—"}
-                      </p>
-                    </Td>
-                    <Td className="text-[12px] text-muted">
-                      {entry.payment.method}
-                    </Td>
-                    <Td className="text-[12px] text-muted">
-                      {formatDateTime(entry.payment.paidAt)}
-                    </Td>
-                    <Td className="text-[13px] font-medium text-ink">
-                      {formatCurrency(entry.payment.amount)}
-                    </Td>
-                    <Td className="text-[12px] text-muted">
-                      {formatCurrency(entry.reservation?.balance ?? 0)}
-                    </Td>
-                    <Td>
-                      <StatusBadge status={entry.payment.status} />
-                    </Td>
-                    <Td className="text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setEditingId(entry.payment.id)}
-                        >
-                          <Pencil className="size-3.5" aria-hidden />
-                          Edit
-                        </Button>
-                        <DropdownMenu
-                          label="Update"
-                          size="sm"
-                          variant="ghost"
-                          items={quickActions.map((action) => ({
-                            label: action.label,
-                            disabled: action.disabled,
-                            onSelect: () => {
-                              updatePayment(entry.payment.id, action.patch);
-                              toast.success(
-                                `${entry.payment.reference} ${action.label.toLowerCase()}`,
-                              );
-                            },
-                          }))}
-                        />
-                      </div>
-                    </Td>
-                  </Tr>
-                );
-              })}
-            </Tbody>
-          </Table>
+                      </Td>
+                      <Td>
+                        <p className="text-[12px] text-ink">{entry.code}</p>
+                        <p className="max-w-40 truncate text-[10px] text-muted">
+                          {entry.property?.name ?? "—"}
+                        </p>
+                      </Td>
+                      <Td className="text-[12px] text-muted">
+                        {entry.payment.method}
+                      </Td>
+                      <Td className="text-[12px] text-muted">
+                        {formatDateTime(entry.payment.paidAt)}
+                      </Td>
+                      <Td className="text-[13px] font-medium text-ink">
+                        {formatCurrency(entry.payment.amount)}
+                      </Td>
+                      <Td className="text-[12px] text-muted">
+                        {formatCurrency(entry.reservation?.balance ?? 0)}
+                      </Td>
+                      <Td>
+                        <StatusBadge status={entry.payment.status} />
+                      </Td>
+                      <Td className="text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setEditingId(entry.payment.id)}
+                          >
+                            <Pencil className="size-3.5" aria-hidden />
+                            Edit
+                          </Button>
+                          <DropdownMenu
+                            label="Update"
+                            size="sm"
+                            variant="ghost"
+                            items={quickActions.map((action) => ({
+                              label: action.label,
+                              disabled: action.disabled,
+                              onSelect: () => {
+                                updatePayment(entry.payment.id, action.patch);
+                                toast.success(
+                                  `${entry.payment.reference} ${action.label.toLowerCase()}`,
+                                );
+                              },
+                            }))}
+                          />
+                        </div>
+                      </Td>
+                    </Tr>
+                  );
+                })}
+              </Tbody>
+            </Table>
+            <Pagination
+              page={pagination.page}
+              totalPages={pagination.totalPages}
+              totalItems={pagination.totalItems}
+              pageSize={pagination.pageSize}
+              rangeStart={pagination.rangeStart}
+              rangeEnd={pagination.rangeEnd}
+              onPageChange={pagination.setPage}
+              onPageSizeChange={pagination.setPageSize}
+              label="Payment pagination"
+            />
+          </>
         ) : (
           <EmptyState
             icon={<Search className="size-4" aria-hidden />}

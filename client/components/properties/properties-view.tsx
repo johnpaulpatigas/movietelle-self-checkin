@@ -15,11 +15,13 @@ import {
 import { PageHeader } from "@/components/layout/page-header";
 import { useMockData } from "@/components/providers/mock-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
+import { usePagination } from "@/hooks/use-pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SearchInput } from "@/components/ui/input";
+import { Pagination } from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatCurrency } from "@/lib/format";
 
@@ -50,6 +52,10 @@ export function PropertiesView() {
         }),
     [data.properties, selectedPropertyId, query],
   );
+
+  const pagination = usePagination(properties, {
+    resetKey: `${query}|${selectedPropertyId}`,
+  });
 
   if (!ready) {
     return (
@@ -93,120 +99,136 @@ export function PropertiesView() {
       />
 
       {properties.length ? (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {properties.map((property) => {
-            const rooms = data.rooms.filter(
-              (room) => room.propertyId === property.id,
-            );
-            const reservations = data.reservations.filter(
-              (reservation) =>
-                reservation.propertyId === property.id &&
-                !["cancelled", "expired"].includes(
-                  reservation.operationalStatus,
-                ),
-            );
-            const readyRooms = rooms.filter((room) => room.status === "ready");
-            const avgRate = rooms.length
-              ? Math.round(
-                  rooms.reduce((sum, room) => sum + room.ratePerNight, 0) /
-                    rooms.length,
-                )
-              : 0;
-            return (
-              <Card key={property.id} className="overflow-hidden">
-                <div
-                  className="h-1.5"
-                  style={{ backgroundColor: property.accent }}
-                  aria-hidden
-                />
-                <div className="p-5">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h2 className="text-base font-semibold tracking-[-0.01em] text-ink">
-                        {property.name}
-                      </h2>
-                      <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
-                        <MapPin className="size-3.5" aria-hidden />
-                        {property.city}, {property.province}
-                      </p>
+        <>
+          <div className="grid gap-4 lg:grid-cols-2">
+            {pagination.items.map((property) => {
+              const rooms = data.rooms.filter(
+                (room) => room.propertyId === property.id,
+              );
+              const reservations = data.reservations.filter(
+                (reservation) =>
+                  reservation.propertyId === property.id &&
+                  !["cancelled", "expired"].includes(
+                    reservation.operationalStatus,
+                  ),
+              );
+              const readyRooms = rooms.filter(
+                (room) => room.status === "ready",
+              );
+              const avgRate = rooms.length
+                ? Math.round(
+                    rooms.reduce((sum, room) => sum + room.ratePerNight, 0) /
+                      rooms.length,
+                  )
+                : 0;
+              return (
+                <Card key={property.id} className="overflow-hidden">
+                  <div
+                    className="h-1.5"
+                    style={{ backgroundColor: property.accent }}
+                    aria-hidden
+                  />
+                  <div className="p-5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <h2 className="text-base font-semibold tracking-[-0.01em] text-ink">
+                          {property.name}
+                        </h2>
+                        <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
+                          <MapPin className="size-3.5" aria-hidden />
+                          {property.city}, {property.province}
+                        </p>
+                      </div>
+                      <Badge tone="primary">{rooms.length} rooms</Badge>
                     </div>
-                    <Badge tone="primary">{rooms.length} rooms</Badge>
-                  </div>
 
-                  <p className="mt-4 text-xs leading-6 text-muted">
-                    {property.description}
-                  </p>
+                    <p className="mt-4 text-xs leading-6 text-muted">
+                      {property.description}
+                    </p>
 
-                  <div className="mt-5 grid grid-cols-3 gap-3 border-y border-line py-4">
-                    <div>
-                      <p className="text-lg font-semibold text-ink">
-                        {reservations.length}
-                      </p>
-                      <p className="text-[11px] text-muted">Active bookings</p>
+                    <div className="mt-5 grid grid-cols-3 gap-3 border-y border-line py-4">
+                      <div>
+                        <p className="text-lg font-semibold text-ink">
+                          {reservations.length}
+                        </p>
+                        <p className="text-[11px] text-muted">
+                          Active bookings
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-lg font-semibold text-ink">
+                          {readyRooms.length}
+                        </p>
+                        <p className="text-[11px] text-muted">Rooms ready</p>
+                      </div>
+                      <div>
+                        <p className="text-lg font-semibold text-ink">
+                          {formatCurrency(avgRate)}
+                        </p>
+                        <p className="text-[11px] text-muted">Avg. nightly</p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-lg font-semibold text-ink">
-                        {readyRooms.length}
-                      </p>
-                      <p className="text-[11px] text-muted">Rooms ready</p>
+
+                    <div className="mt-4 flex flex-wrap gap-1.5">
+                      {property.amenities.slice(0, 4).map((amenity) => (
+                        <Badge key={amenity} tone="neutral">
+                          {amenity}
+                        </Badge>
+                      ))}
                     </div>
-                    <div>
-                      <p className="text-lg font-semibold text-ink">
-                        {formatCurrency(avgRate)}
-                      </p>
-                      <p className="text-[11px] text-muted">Avg. nightly</p>
+
+                    <div className="mt-4 flex flex-wrap items-center gap-3 text-[11px] text-muted">
+                      <span className="flex items-center gap-1.5">
+                        <Users className="size-3.5" aria-hidden />
+                        {property.managerName}
+                      </span>
+                      <span className="flex items-center gap-1.5">
+                        <KeyRound className="size-3.5" aria-hidden />
+                        {property.accessInstructions.length} access steps
+                      </span>
+                      <span className="flex items-center gap-1.5">
+                        <ShieldCheck className="size-3.5" aria-hidden />
+                        {property.releaseConditions.hoursBeforeArrival}h window
+                      </span>
+                    </div>
+
+                    <div className="mt-5 flex flex-wrap gap-2">
+                      <Link
+                        href={`/properties/${property.id}`}
+                        className={buttonStyles({
+                          variant: "primary",
+                          size: "sm",
+                        })}
+                      >
+                        <Building2 className="size-3.5" aria-hidden />
+                        Manage
+                      </Link>
+                      <Link
+                        href={`/qr/${property.id}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={buttonStyles({ size: "sm" })}
+                      >
+                        QR landing{" "}
+                        <ArrowUpRight className="size-3.5" aria-hidden />
+                      </Link>
                     </div>
                   </div>
-
-                  <div className="mt-4 flex flex-wrap gap-1.5">
-                    {property.amenities.slice(0, 4).map((amenity) => (
-                      <Badge key={amenity} tone="neutral">
-                        {amenity}
-                      </Badge>
-                    ))}
-                  </div>
-
-                  <div className="mt-4 flex flex-wrap items-center gap-3 text-[11px] text-muted">
-                    <span className="flex items-center gap-1.5">
-                      <Users className="size-3.5" aria-hidden />
-                      {property.managerName}
-                    </span>
-                    <span className="flex items-center gap-1.5">
-                      <KeyRound className="size-3.5" aria-hidden />
-                      {property.accessInstructions.length} access steps
-                    </span>
-                    <span className="flex items-center gap-1.5">
-                      <ShieldCheck className="size-3.5" aria-hidden />
-                      {property.releaseConditions.hoursBeforeArrival}h window
-                    </span>
-                  </div>
-
-                  <div className="mt-5 flex flex-wrap gap-2">
-                    <Link
-                      href={`/properties/${property.id}`}
-                      className={buttonStyles({
-                        variant: "primary",
-                        size: "sm",
-                      })}
-                    >
-                      <Building2 className="size-3.5" aria-hidden />
-                      Manage
-                    </Link>
-                    <Link
-                      href={`/qr/${property.id}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={buttonStyles({ size: "sm" })}
-                    >
-                      QR landing{" "}
-                      <ArrowUpRight className="size-3.5" aria-hidden />
-                    </Link>
-                  </div>
-                </div>
-              </Card>
-            );
-          })}
-        </div>
+                </Card>
+              );
+            })}
+          </div>
+          <Pagination
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            totalItems={pagination.totalItems}
+            pageSize={pagination.pageSize}
+            rangeStart={pagination.rangeStart}
+            rangeEnd={pagination.rangeEnd}
+            onPageChange={pagination.setPage}
+            label="Property pagination"
+          />
+        </>
       ) : (
         <Card>
           <EmptyState
