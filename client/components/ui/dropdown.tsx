@@ -21,6 +21,7 @@ export function DropdownMenu({
   variant = "secondary",
   size = "sm",
   align = "right",
+  side = "bottom",
 }: {
   items: DropdownItem[];
   label?: string;
@@ -29,6 +30,7 @@ export function DropdownMenu({
   variant?: "secondary" | "ghost" | "outline";
   size?: "sm" | "md" | "icon";
   align?: "left" | "right";
+  side?: "top" | "bottom";
 }) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -127,7 +129,8 @@ export function DropdownMenu({
           role="menu"
           aria-orientation="vertical"
           className={cn(
-            "absolute top-full z-40 mt-1.5 min-w-[180px] overflow-hidden rounded-control border border-line bg-surface p-1 shadow-raised",
+            "absolute z-40 min-w-[180px] overflow-hidden rounded-control border border-line bg-surface p-1 shadow-raised",
+            side === "top" ? "bottom-full mb-1.5" : "top-full mt-1.5",
             align === "right" ? "right-0" : "left-0",
           )}
         >

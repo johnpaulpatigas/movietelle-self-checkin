@@ -68,6 +68,22 @@ test.describe("shared interactions and responsive layout", () => {
     await expect(menu).toHaveCount(0);
   });
 
+  test("sidebar property switcher opens above its trigger", async ({
+    page,
+  }) => {
+    await page.goto("/dashboard");
+    const trigger = await openPropertySwitcher(page);
+    await trigger.click();
+    const menu = page.getByRole("menu");
+    await expect(menu).toBeVisible();
+
+    const triggerBox = await trigger.boundingBox();
+    const menuBox = await menu.boundingBox();
+    expect(triggerBox).not.toBeNull();
+    expect(menuBox).not.toBeNull();
+    expect(menuBox!.y + menuBox!.height).toBeLessThanOrEqual(triggerBox!.y);
+  });
+
   test("tabs support arrow keys", async ({ page }) => {
     await page.goto("/reservations");
     const first = page.getByRole("tab", { name: /^All/ });

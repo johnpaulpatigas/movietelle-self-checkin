@@ -19,6 +19,7 @@ export function PropertySwitcher() {
       variant="ghost"
       size="sm"
       align="left"
+      side="top"
       items={[
         {
           label: "All properties",
