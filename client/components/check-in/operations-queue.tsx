@@ -75,6 +75,7 @@ export function OperationsQueue({
           <Tabs
             value={status}
             onChange={setStatus}
+            className="w-full sm:min-w-0 sm:flex-1"
             items={[
               { value: "all", label: "All" },
               {

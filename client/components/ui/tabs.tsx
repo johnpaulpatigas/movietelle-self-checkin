@@ -51,7 +51,7 @@ export function Tabs({
       role="tablist"
       aria-label={label}
       className={cn(
-        "flex max-w-full items-center gap-1 overflow-x-auto border-b border-line scrollbar-thin",
+        "flex min-w-0 max-w-full items-center gap-1 overflow-x-auto border-b border-line pb-px [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden",
         className,
       )}
     >

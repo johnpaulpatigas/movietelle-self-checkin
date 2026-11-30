@@ -210,6 +210,7 @@ export function ReservationsView({
           <Tabs
             value={status}
             onChange={setStatus}
+            className="w-full lg:min-w-0 lg:flex-1"
             items={statusTabs.map((item) => ({
               ...item,
               count:
