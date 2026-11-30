@@ -3,13 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "description": "Express + TypeScript API for Movietelle self check-in",
-  "homepage": "https://github.com/johnpaulpatigas/movietelle-self-checkin#readme",
+  "homepage": "https://github.com/johnpaulpatigas/movietelle#readme",
   "bugs": {
-    "url": "https://github.com/johnpaulpatigas/movietelle-self-checkin/issues"
+    "url": "https://github.com/johnpaulpatigas/movietelle/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/johnpaulpatigas/movietelle-self-checkin.git"
+    "url": "git+https://github.com/johnpaulpatigas/movietelle.git"
   },
   "license": "ISC",
   "author": "",
