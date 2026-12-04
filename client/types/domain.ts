@@ -18,6 +18,20 @@ export type OperationalStatus =
 
 export type BookingStatus = "confirmed" | "pending" | "cancelled" | "completed";
 
+export type BookingHoldStatus = "active" | "released" | "expired" | "converted";
+
+export interface BookingHold {
+  id: string;
+  roomTypeId: string;
+  propertyId: string;
+  roomId: string;
+  checkIn: string;
+  checkOut: string;
+  createdAt: string;
+  expiresAt: string;
+  status: BookingHoldStatus;
+}
+
 export type PaymentStatus =
   | "paid"
   | "partial"
@@ -242,6 +256,11 @@ export interface AppSettings {
     payment: boolean;
     housekeeping: boolean;
   };
+  depositPolicy: "percentage" | "fixed";
+  depositValue: number;
+  holdMinutes: number;
+  taxRatePercent: number;
+  cancellationPolicy: string;
 }
 
 export interface AppData {
@@ -256,5 +275,6 @@ export interface AppData {
   checkOuts: CheckOutRecord[];
   activities: Activity[];
   tasks: StaffTask[];
+  bookingHolds: BookingHold[];
   settings: AppSettings;
 }

@@ -1269,6 +1269,7 @@ export function createSeedData(): AppData {
     checkOuts,
     activities,
     tasks,
+    bookingHolds: [],
     settings: {
       propertyName: "Movietelle Portfolio",
       supportEmail: "stay@movietelle.example",
@@ -1283,6 +1284,12 @@ export function createSeedData(): AppData {
         payment: true,
         housekeeping: false,
       },
+      depositPolicy: "percentage",
+      depositValue: 30,
+      holdMinutes: 15,
+      taxRatePercent: 12,
+      cancellationPolicy:
+        "Free cancellation until 48 hours before check-in. After that, the first night is non-refundable. Contact the property directly for changes.",
     },
   };
 }
