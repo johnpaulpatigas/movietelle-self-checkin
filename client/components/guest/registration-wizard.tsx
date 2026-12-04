@@ -16,6 +16,9 @@ import {
 } from "lucide-react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { AccessStatus } from "@/components/guest/access-status";
+import { GuestContainer } from "@/components/layout/guest/guest-container";
+import { GuestPageHeading } from "@/components/layout/guest/guest-page-heading";
+import { ReviewSection } from "@/components/guest/review-section";
 import {
   buildRegistrationValues,
   emptyRegistrationValues,
@@ -30,6 +33,7 @@ import { Stepper } from "@/components/guest/stepper";
 import { SubmissionConfirmation } from "@/components/guest/submission-confirmation";
 import { useMockData } from "@/components/providers/mock-data-provider";
 import { Badge } from "@/components/ui/badge";
+import { Alert } from "@/components/ui/alert";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/form-controls";
@@ -54,14 +58,14 @@ function draftKey(token: string) {
 
 function WizardSkeleton() {
   return (
-    <div className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8">
+    <GuestContainer>
       <Skeleton className="mx-auto h-8 w-full max-w-80 rounded-full bg-surface" />
       <Skeleton className="mt-8 h-20 rounded-card bg-surface" />
       <div className="mt-5 grid gap-5 lg:grid-cols-[1.6fr_1fr]">
         <Skeleton className="h-96 rounded-card bg-surface" />
         <Skeleton className="h-96 rounded-card bg-surface" />
       </div>
-    </div>
+    </GuestContainer>
   );
 }
 
@@ -324,7 +328,7 @@ export function RegistrationWizard({ token }: { token: string }) {
 
   if (submitted || alreadySubmitted) {
     return (
-      <div className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8 sm:py-14">
+      <GuestContainer padding={false} className="py-10 sm:py-14">
         <SubmissionConfirmation
           data={data}
           reservation={reservation}
@@ -333,7 +337,7 @@ export function RegistrationWizard({ token }: { token: string }) {
           guestName={guest.fullName}
           email={values.primaryGuest?.email || guest.email}
         />
-      </div>
+      </GuestContainer>
     );
   }
 
@@ -346,19 +350,17 @@ export function RegistrationWizard({ token }: { token: string }) {
     values.identification ?? emptyRegistrationValues().identification;
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-5 py-8 sm:px-8 sm:py-12">
-      <div className="mb-7 text-center">
-        <p className="mb-2 text-[11px] font-semibold tracking-[0.14em] text-primary uppercase">
-          Guest registration
-        </p>
-        <h1 className="text-balance text-2xl font-semibold tracking-[-0.03em] text-ink sm:text-3xl">
-          Complete your pre-arrival form
-        </h1>
-        <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-muted">
-          {reservation.code} · {property.name}. Your progress is saved
-          automatically on this device.
-        </p>
-      </div>
+    <GuestContainer padding={false} className="py-8 sm:py-12">
+      <GuestPageHeading
+        eyebrow="Guest registration"
+        title="Complete your pre-arrival form"
+        description={
+          <>
+            {reservation.code} · {property.name}. Your progress is saved
+            automatically on this device.
+          </>
+        }
+      />
 
       <Card className="mb-5 px-5 py-5 sm:px-7">
         <Stepper
@@ -666,23 +668,16 @@ export function RegistrationWizard({ token }: { token: string }) {
                     {...register("identification.notes")}
                   />
                 </Field>
-                <div className="flex items-start gap-2.5 rounded-control border border-primary/15 bg-primary/5 p-4">
-                  <ShieldCheck
-                    className="mt-0.5 size-4 shrink-0 text-primary"
-                    aria-hidden
-                  />
-                  <div>
-                    <p className="text-[13px] font-medium text-ink">
-                      Your ID stays private
-                    </p>
-                    <p className="mt-1 text-xs leading-5 text-muted">
-                      Only assigned staff can review this document, and only to
-                      verify your registration. It is never shared with other
-                      guests. In this prototype the filename is stored locally
-                      in your browser — no file is uploaded.
-                    </p>
-                  </div>
-                </div>
+                <Alert
+                  tone="info"
+                  title="Your ID stays private"
+                  icon={<ShieldCheck className="size-4" aria-hidden />}
+                >
+                  Only assigned staff can review this document, and only to
+                  verify your registration. It is never shared with other
+                  guests. In this prototype the filename is stored locally in
+                  your browser — no file is uploaded.
+                </Alert>
               </div>
             ) : null}
 
@@ -745,113 +740,78 @@ export function RegistrationWizard({ token }: { token: string }) {
 
             {step === 4 ? (
               <div className="space-y-5">
-                <div className="rounded-control border border-line">
-                  <div className="flex items-center justify-between border-b border-line bg-canvas/50 px-4 py-2.5">
-                    <p className="text-xs font-semibold text-ink">
-                      Primary guest
-                    </p>
-                  </div>
-                  <div className="px-4">
-                    <ReviewRow
-                      label="Full name"
-                      value={values.primaryGuest?.fullName ?? ""}
-                      onEdit={() => setStep(0)}
-                    />
-                    <ReviewRow
-                      label="Email"
-                      value={values.primaryGuest?.email ?? ""}
-                      onEdit={() => setStep(0)}
-                    />
-                    <ReviewRow
-                      label="Mobile"
-                      value={values.primaryGuest?.phone ?? ""}
-                      onEdit={() => setStep(0)}
-                    />
-                    <ReviewRow
-                      label="Address"
-                      value={`${values.primaryGuest?.address ?? ""}, ${values.primaryGuest?.city ?? ""}, ${values.primaryGuest?.country ?? ""}`}
-                      onEdit={() => setStep(0)}
-                    />
-                    <ReviewRow
-                      label="Emergency contact"
-                      value={values.primaryGuest?.emergencyContact ?? ""}
-                      onEdit={() => setStep(0)}
-                    />
-                  </div>
-                </div>
-
-                <div className="rounded-control border border-line">
-                  <div className="flex items-center justify-between border-b border-line bg-canvas/50 px-4 py-2.5">
-                    <p className="text-xs font-semibold text-ink">Occupants</p>
-                    <button
-                      type="button"
-                      onClick={() => setStep(1)}
-                      className="text-[11px] font-medium text-primary hover:underline"
-                    >
-                      Edit
-                    </button>
-                  </div>
-                  <div className="px-4">
-                    {values.occupants?.length ? (
-                      values.occupants.map((occupant) => (
-                        <ReviewRow
-                          key={occupant.id}
-                          label={occupant.relationship}
-                          value={occupant.fullName}
-                          onEdit={() => setStep(1)}
-                        />
-                      ))
-                    ) : (
-                      <p className="py-3 text-xs text-muted">
-                        No additional occupants.
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                <div className="rounded-control border border-line">
-                  <div className="flex items-center justify-between border-b border-line bg-canvas/50 px-4 py-2.5">
-                    <p className="text-xs font-semibold text-ink">
-                      Identification
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setStep(2)}
-                      className="text-[11px] font-medium text-primary hover:underline"
-                    >
-                      Edit
-                    </button>
-                  </div>
-                  <div className="px-4">
-                    <ReviewRow
-                      label="ID type"
-                      value={identification.type}
-                      onEdit={() => setStep(2)}
-                    />
-                    <ReviewRow
-                      label="ID number"
-                      value={identification.number}
-                      onEdit={() => setStep(2)}
-                    />
-                    <ReviewRow
-                      label="Document"
-                      value={identification.documentName}
-                      onEdit={() => setStep(2)}
-                    />
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-2.5 rounded-control border border-warning/25 bg-warning/8 p-4">
-                  <FileCheck2
-                    className="mt-0.5 size-4 shrink-0 text-warning"
-                    aria-hidden
+                <ReviewSection title="Primary guest" onEdit={() => setStep(0)}>
+                  <ReviewRow
+                    label="Full name"
+                    value={values.primaryGuest?.fullName ?? ""}
+                    onEdit={() => setStep(0)}
                   />
-                  <p className="text-xs leading-5 text-ink">
-                    By submitting, you confirm all agreements from the previous
-                    step and that the information above is accurate. Submission
-                    does <strong>not</strong> check you in.
-                  </p>
-                </div>
+                  <ReviewRow
+                    label="Email"
+                    value={values.primaryGuest?.email ?? ""}
+                    onEdit={() => setStep(0)}
+                  />
+                  <ReviewRow
+                    label="Mobile"
+                    value={values.primaryGuest?.phone ?? ""}
+                    onEdit={() => setStep(0)}
+                  />
+                  <ReviewRow
+                    label="Address"
+                    value={`${values.primaryGuest?.address ?? ""}, ${values.primaryGuest?.city ?? ""}, ${values.primaryGuest?.country ?? ""}`}
+                    onEdit={() => setStep(0)}
+                  />
+                  <ReviewRow
+                    label="Emergency contact"
+                    value={values.primaryGuest?.emergencyContact ?? ""}
+                    onEdit={() => setStep(0)}
+                  />
+                </ReviewSection>
+
+                <ReviewSection title="Occupants" onEdit={() => setStep(1)}>
+                  {values.occupants?.length ? (
+                    values.occupants.map((occupant) => (
+                      <ReviewRow
+                        key={occupant.id}
+                        label={occupant.relationship}
+                        value={occupant.fullName}
+                        onEdit={() => setStep(1)}
+                      />
+                    ))
+                  ) : (
+                    <p className="py-3 text-xs text-muted">
+                      No additional occupants.
+                    </p>
+                  )}
+                </ReviewSection>
+
+                <ReviewSection title="Identification" onEdit={() => setStep(2)}>
+                  <ReviewRow
+                    label="ID type"
+                    value={identification.type}
+                    onEdit={() => setStep(2)}
+                  />
+                  <ReviewRow
+                    label="ID number"
+                    value={identification.number}
+                    onEdit={() => setStep(2)}
+                  />
+                  <ReviewRow
+                    label="Document"
+                    value={identification.documentName}
+                    onEdit={() => setStep(2)}
+                  />
+                </ReviewSection>
+
+                <Alert
+                  tone="warning"
+                  icon={<FileCheck2 className="size-4" aria-hidden />}
+                >
+                  By submitting, you confirm all agreements from the previous
+                  step and that the information above is accurate. Submission
+                  does <strong className="font-semibold text-ink">not</strong>{" "}
+                  check you in.
+                </Alert>
               </div>
             ) : null}
 
@@ -929,6 +889,6 @@ export function RegistrationWizard({ token }: { token: string }) {
         Protected by booking-token verification · UI validation never replaces
         server authorization
       </p>
-    </div>
+    </GuestContainer>
   );
 }
