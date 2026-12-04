@@ -1,16 +1,23 @@
 import type {
   Activity,
   AppData,
+  BookingAttempt,
+  BookingHold,
   CheckInRecord,
   CheckOutRecord,
   Guest,
   Payment,
+  PaymentTransaction,
   Property,
   Registration,
   Reservation,
   Room,
   StaffTask,
 } from "@/types/domain";
+import {
+  isHoldActive,
+  isPhysicalRoomAvailable,
+} from "@/services/booking/availability";
 
 export type DataAction =
   | { type: "hydrate"; data: AppData }
@@ -47,7 +54,32 @@ export type DataAction =
   | { type: "settings/update"; patch: Partial<AppData["settings"]> }
   | { type: "activity/add"; activity: Activity }
   | { type: "checkin/add"; record: CheckInRecord }
-  | { type: "checkout/add"; record: CheckOutRecord };
+  | { type: "checkout/add"; record: CheckOutRecord }
+  | { type: "booking/hold/add"; hold: BookingHold }
+  | {
+      type: "booking/hold/status";
+      id: string;
+      status: BookingHold["status"];
+    }
+  | { type: "booking/attempt/add"; attempt: BookingAttempt }
+  | {
+      type: "booking/attempt/update";
+      id: string;
+      patch: Partial<BookingAttempt>;
+    }
+  | { type: "booking/transaction/add"; transaction: PaymentTransaction }
+  | {
+      type: "booking/confirm";
+      now: string;
+      attemptId: string;
+      holdId: string;
+      guest: Guest;
+      reservation: Reservation;
+      payment: Payment;
+      transaction: PaymentTransaction;
+      activity?: Activity;
+    }
+  | { type: "booking/expire"; now: string };
 
 function replaceById<T extends { id: string }>(items: T[], item: T): T[] {
   const index = items.findIndex((entry) => entry.id === item.id);
@@ -194,5 +226,111 @@ export function applyAction(data: AppData, action: DataAction): AppData {
         ...data,
         checkOuts: replaceById(data.checkOuts, action.record),
       };
+    case "booking/hold/add":
+      return {
+        ...data,
+        bookingHolds: replaceById(data.bookingHolds, action.hold),
+      };
+    case "booking/hold/status":
+      return {
+        ...data,
+        bookingHolds: patchById(data.bookingHolds, action.id, {
+          status: action.status,
+        }),
+      };
+    case "booking/attempt/add":
+      return {
+        ...data,
+        bookingAttempts: replaceById(data.bookingAttempts, action.attempt),
+      };
+    case "booking/attempt/update":
+      return {
+        ...data,
+        bookingAttempts: patchById(data.bookingAttempts, action.id, {
+          ...action.patch,
+          updatedAt: action.patch.updatedAt ?? new Date().toISOString(),
+        }),
+      };
+    case "booking/transaction/add":
+      return {
+        ...data,
+        paymentTransactions: replaceById(
+          data.paymentTransactions,
+          action.transaction,
+        ),
+      };
+    case "booking/confirm": {
+      const attempt = data.bookingAttempts.find(
+        (item) => item.id === action.attemptId,
+      );
+      const hold = data.bookingHolds.find((item) => item.id === action.holdId);
+      // Idempotency and state-layer inventory guard. A confirmation can never
+      // be written twice or for a hold/room that is no longer available.
+      if (
+        !attempt ||
+        attempt.reservationId ||
+        attempt.paymentState === "SUCCEEDED" ||
+        !hold ||
+        !isHoldActive(hold, action.now) ||
+        hold.roomId !== action.reservation.roomId ||
+        !isPhysicalRoomAvailable(
+          data,
+          action.reservation.roomId,
+          action.reservation.checkIn,
+          action.reservation.checkOut,
+          action.now,
+          hold.id,
+        )
+      ) {
+        return data;
+      }
+      return {
+        ...data,
+        guests: replaceById(data.guests, action.guest),
+        reservations: replaceById(data.reservations, action.reservation),
+        payments: replaceById(data.payments, action.payment),
+        paymentTransactions: replaceById(
+          data.paymentTransactions,
+          action.transaction,
+        ),
+        bookingAttempts: patchById(data.bookingAttempts, action.attemptId, {
+          status: "CONFIRMED",
+          paymentState: "SUCCEEDED",
+          reservationId: action.reservation.id,
+          confirmationToken: action.reservation.confirmationToken,
+          updatedAt: action.now,
+        }),
+        bookingHolds: patchById(data.bookingHolds, action.holdId, {
+          status: "converted",
+        }),
+        activities: action.activity
+          ? [action.activity, ...data.activities]
+          : data.activities,
+      };
+    }
+    case "booking/expire": {
+      const expiredHoldIds = new Set(
+        data.bookingHolds
+          .filter(
+            (hold) => hold.status === "active" && hold.expiresAt <= action.now,
+          )
+          .map((hold) => hold.id),
+      );
+      if (!expiredHoldIds.size) {
+        return data;
+      }
+      return {
+        ...data,
+        bookingHolds: data.bookingHolds.map((hold) =>
+          expiredHoldIds.has(hold.id) ? { ...hold, status: "expired" } : hold,
+        ),
+        bookingAttempts: data.bookingAttempts.map((attempt) =>
+          expiredHoldIds.has(attempt.holdId) &&
+          attempt.status === "PENDING_PAYMENT"
+            ? { ...attempt, status: "EXPIRED", updatedAt: action.now }
+            : attempt,
+        ),
+      };
+    }
   }
 }

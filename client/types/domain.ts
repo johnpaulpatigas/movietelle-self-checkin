@@ -18,6 +18,110 @@ export type OperationalStatus =
 
 export type BookingStatus = "confirmed" | "pending" | "cancelled" | "completed";
 
+export type ReservationLifecycleStatus =
+  | "PENDING_PAYMENT"
+  | "CONFIRMED"
+  | "PAYMENT_FAILED"
+  | "EXPIRED"
+  | "CANCELLED"
+  | "CHECKED_IN"
+  | "CHECKED_OUT"
+  | "NO_SHOW";
+
+export type PaymentState =
+  | "PENDING"
+  | "PROCESSING"
+  | "SUCCEEDED"
+  | "FAILED"
+  | "CANCELLED"
+  | "REFUND_PENDING"
+  | "PARTIALLY_REFUNDED"
+  | "REFUNDED";
+
+export type PaymentOption = "full" | "deposit";
+
+export type PaymentMethod =
+  | "GCash"
+  | "Maya"
+  | "Bank transfer"
+  | "Card"
+  | "Cash";
+
+export type BookingAttemptStatus =
+  | "PENDING_PAYMENT"
+  | "CONFIRMED"
+  | "PAYMENT_FAILED"
+  | "CANCELLED"
+  | "EXPIRED";
+
+export interface PricingSnapshot {
+  nightlyRate: number;
+  nights: number;
+  subtotal: number;
+  taxRatePercent: number;
+  taxAmount: number;
+  total: number;
+  paymentOption: PaymentOption;
+  depositPolicy: "percentage" | "fixed";
+  depositValue: number;
+  dueNow: number;
+  remainingBalance: number;
+  capturedAt: string;
+}
+
+export interface PaymentSnapshot {
+  method: PaymentMethod;
+  option: PaymentOption;
+  amountPaid: number;
+  remainingBalance: number;
+  status: PaymentStatus;
+  reference: string;
+  paidAt: string;
+}
+
+export interface PaymentTransaction {
+  id: string;
+  attemptId: string | null;
+  reservationId: string | null;
+  kind: "charge" | "refund";
+  state: PaymentState;
+  amount: number;
+  method: PaymentMethod;
+  reference: string;
+  createdAt: string;
+  note?: string;
+}
+
+export interface BookingAttempt {
+  id: string;
+  holdId: string;
+  roomTypeId: string;
+  propertyId: string;
+  checkIn: string;
+  checkOut: string;
+  adults: number;
+  children: number;
+  guest: {
+    fullName: string;
+    email: string;
+    phone: string;
+    address: string;
+    city: string;
+    country: string;
+  };
+  additionalGuests: string[];
+  specialRequests: string;
+  paymentOption: PaymentOption;
+  method: PaymentMethod;
+  pricing: PricingSnapshot;
+  status: BookingAttemptStatus;
+  paymentState: PaymentState;
+  reservationId: string | null;
+  confirmationToken: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export type BookingHoldStatus = "active" | "released" | "expired" | "converted";
 
 export interface BookingHold {
@@ -30,6 +134,14 @@ export interface BookingHold {
   createdAt: string;
   expiresAt: string;
   status: BookingHoldStatus;
+}
+
+export interface RoomBlock {
+  id: string;
+  roomId: string;
+  from: string;
+  to: string;
+  reason: string;
 }
 
 export type PaymentStatus =
@@ -180,9 +292,15 @@ export interface Reservation {
   adults: number;
   children: number;
   bookingStatus: BookingStatus;
+  lifecycleStatus: ReservationLifecycleStatus;
   paymentStatus: PaymentStatus;
   totalAmount: number;
   balance: number;
+  confirmationToken: string | null;
+  pricingSnapshot: PricingSnapshot | null;
+  paymentSnapshot: PaymentSnapshot | null;
+  specialRequests: string;
+  additionalGuests: string[];
   registrationStatus: RegistrationStatus;
   operationalStatus: OperationalStatus;
   arrivalConfirmedAt: string | null;
@@ -197,7 +315,7 @@ export interface Payment {
   id: string;
   reservationId: string;
   amount: number;
-  method: "GCash" | "Maya" | "Bank transfer" | "Card" | "Cash";
+  method: PaymentMethod;
   status: PaymentStatus;
   paidAt: string;
   reference: string;
@@ -276,5 +394,8 @@ export interface AppData {
   activities: Activity[];
   tasks: StaffTask[];
   bookingHolds: BookingHold[];
+  roomBlocks: RoomBlock[];
+  bookingAttempts: BookingAttempt[];
+  paymentTransactions: PaymentTransaction[];
   settings: AppSettings;
 }

@@ -1,7 +1,9 @@
 import { nightsBetween } from "@/lib/dates";
-import type { AppSettings } from "@/types/domain";
-
-export type PaymentOption = "full" | "deposit";
+import type {
+  AppSettings,
+  PaymentOption,
+  PricingSnapshot,
+} from "@/types/domain";
 
 export interface StayPricing {
   nights: number;
@@ -70,4 +72,24 @@ export function depositIsAvailable(
 ): boolean {
   const amount = configuredDepositAmount(total, settings);
   return amount > 0 && amount < total;
+}
+
+export function toPricingSnapshot(
+  pricing: StayPricing,
+  capturedAt: string,
+): PricingSnapshot {
+  return {
+    nightlyRate: pricing.nightlyRate,
+    nights: pricing.nights,
+    subtotal: pricing.subtotal,
+    taxRatePercent: pricing.taxRatePercent,
+    taxAmount: pricing.taxAmount,
+    total: pricing.total,
+    paymentOption: pricing.paymentOption,
+    depositPolicy: pricing.depositPolicy,
+    depositValue: pricing.depositValue,
+    dueNow: pricing.dueNow,
+    remainingBalance: pricing.remainingBalance,
+    capturedAt,
+  };
 }

@@ -89,7 +89,15 @@ export function isPhysicalRoomAvailable(
   ignoreHoldId?: string,
 ): boolean {
   const room = data.rooms.find((item) => item.id === roomId);
-  if (!room || ["maintenance", "blocked"].includes(room.status)) {
+  if (!room) {
+    return false;
+  }
+  const blockedByDates = (data.roomBlocks ?? []).some(
+    (block) =>
+      block.roomId === roomId &&
+      stayOverlaps(checkIn, checkOut, block.from, block.to),
+  );
+  if (blockedByDates) {
     return false;
   }
   const reserved = data.reservations.some(
@@ -125,7 +133,6 @@ export function availableRoomsForType(
     (room) =>
       room.roomTypeId === roomType.id &&
       room.propertyId === roomType.propertyId &&
-      !["maintenance", "blocked"].includes(room.status) &&
       isPhysicalRoomAvailable(
         data,
         room.id,

@@ -12,10 +12,16 @@ import {
 import type {
   Activity,
   AppData,
+  BookingAttempt,
+  BookingHold,
   Guest,
   Payment,
+  PaymentMethod,
+  PaymentOption,
+  PaymentTransaction,
   Property,
   Registration,
+  Reservation,
   Room,
   StaffTask,
   CheckInRecord,
@@ -27,6 +33,47 @@ import { createSeedData } from "@/services/mock/seed";
 import { setMockApiData } from "@/services/mock/runtime-state";
 import { applyAction, type DataAction } from "@/services/mock/store";
 import { accessEligibility } from "@/services/selectors";
+import {
+  findAvailableRoomForType,
+  isHoldActive,
+  isPhysicalRoomAvailable,
+  validateStayDates,
+} from "@/services/booking/availability";
+import {
+  calculateStayPricing,
+  toPricingSnapshot,
+} from "@/services/booking/pricing";
+import {
+  simulatedPaymentProvider,
+  type SimulatedPaymentOutcome,
+} from "@/services/booking/payment";
+import {
+  bookingId,
+  bookingReference,
+  confirmationToken as makeConfirmationToken,
+  guestPortalToken,
+} from "@/services/booking/records";
+
+export interface BeginBookingInput {
+  roomTypeId: string;
+  checkIn: string;
+  checkOut: string;
+  adults: number;
+  children: number;
+  guest: BookingAttempt["guest"];
+  additionalGuests: string[];
+  specialRequests: string;
+  paymentOption: PaymentOption;
+  method: PaymentMethod;
+}
+
+export type BeginBookingResult =
+  | { ok: true; attempt: BookingAttempt; hold: BookingHold }
+  | { ok: false; message: string };
+
+export type ProcessPaymentResult =
+  | { ok: true; reservation: Reservation; confirmationToken: string }
+  | { ok: false; message: string };
 
 const STORAGE_KEY = "movietelle:prototype-data:v1";
 
@@ -48,6 +95,12 @@ interface MockDataContextValue {
   updateSettings: (patch: Partial<AppData["settings"]>) => void;
   addActivity: (activity: Activity) => void;
   resetDemoData: () => void;
+  beginBookingCheckout: (input: BeginBookingInput) => BeginBookingResult;
+  processBookingPayment: (
+    attemptId: string,
+    outcome: SimulatedPaymentOutcome,
+  ) => Promise<ProcessPaymentResult>;
+  releaseBookingHold: (holdId: string) => void;
 }
 
 const MockDataContext = createContext<MockDataContextValue | null>(null);
@@ -60,11 +113,47 @@ function now(): string {
  * Stored prototype data can predate newer domain fields. Merge it over a fresh
  * seed so public booking pages never receive undefined collections.
  */
+function storedLifecycle(reservation: AppData["reservations"][number]) {
+  if (
+    reservation.bookingStatus === "cancelled" ||
+    reservation.operationalStatus === "cancelled"
+  ) {
+    return "CANCELLED" as const;
+  }
+  if (reservation.operationalStatus === "expired") {
+    return "EXPIRED" as const;
+  }
+  if (reservation.operationalStatus === "checked_out") {
+    return "CHECKED_OUT" as const;
+  }
+  if (reservation.operationalStatus === "checked_in") {
+    return "CHECKED_IN" as const;
+  }
+  if (reservation.bookingStatus === "pending") {
+    return "PENDING_PAYMENT" as const;
+  }
+  return "CONFIRMED" as const;
+}
+
 function normalizeStoredData(parsed: AppData): AppData {
   const seed = createSeedData();
   return {
     ...seed,
     ...parsed,
+    reservations: parsed.reservations.map((reservation) => ({
+      ...reservation,
+      lifecycleStatus:
+        reservation.lifecycleStatus ?? storedLifecycle(reservation),
+      confirmationToken: reservation.confirmationToken ?? null,
+      pricingSnapshot: reservation.pricingSnapshot ?? null,
+      paymentSnapshot: reservation.paymentSnapshot ?? null,
+      specialRequests: reservation.specialRequests ?? "",
+      additionalGuests: reservation.additionalGuests ?? [],
+    })),
+    bookingHolds: parsed.bookingHolds ?? seed.bookingHolds,
+    roomBlocks: parsed.roomBlocks ?? seed.roomBlocks,
+    bookingAttempts: parsed.bookingAttempts ?? seed.bookingAttempts,
+    paymentTransactions: parsed.paymentTransactions ?? seed.paymentTransactions,
     properties: parsed.properties.map((property) => {
       const seeded = seed.properties.find((item) => item.id === property.id);
       return {
@@ -145,6 +234,14 @@ export function MockDataProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setMockApiData(data);
   }, [data]);
+
+  useEffect(() => {
+    const expire = () =>
+      dispatch({ type: "booking/expire", now: new Date().toISOString() });
+    expire();
+    const timer = window.setInterval(expire, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const submitGuestRegistration = useCallback(
     async (registration: Registration) => {
@@ -239,6 +336,7 @@ export function MockDataProvider({ children }: { children: React.ReactNode }) {
       id: reservationId,
       patch: {
         operationalStatus: "checked_in",
+        lifecycleStatus: "CHECKED_IN",
         arrivalConfirmedAt: confirmedAt,
         checkedInAt: confirmedAt,
       },
@@ -268,6 +366,7 @@ export function MockDataProvider({ children }: { children: React.ReactNode }) {
       id: reservationId,
       patch: {
         operationalStatus: "checked_out",
+        lifecycleStatus: "CHECKED_OUT",
         checkedOutAt: completedAt,
       },
       activity: activity(
@@ -295,6 +394,7 @@ export function MockDataProvider({ children }: { children: React.ReactNode }) {
       patch: {
         operationalStatus: "cancelled",
         bookingStatus: "cancelled",
+        lifecycleStatus: "CANCELLED",
         accessReleasedAt: null,
       },
       activity: activity(
@@ -305,6 +405,378 @@ export function MockDataProvider({ children }: { children: React.ReactNode }) {
       ),
     });
   }, []);
+
+  const beginBookingCheckout = useCallback(
+    (input: BeginBookingInput): BeginBookingResult => {
+      const startedAt = new Date().toISOString();
+      const currentDate = startedAt.slice(0, 10);
+      const dates = validateStayDates(
+        input.checkIn,
+        input.checkOut,
+        currentDate,
+      );
+      if (!dates.valid) {
+        return { ok: false, message: dates.message ?? "Invalid stay dates." };
+      }
+      const roomType = data.roomTypes.find(
+        (item) => item.id === input.roomTypeId,
+      );
+      if (!roomType) {
+        return { ok: false, message: "This room type is no longer available." };
+      }
+      if (roomType.capacity < input.adults + input.children) {
+        return {
+          ok: false,
+          message: `This room type sleeps up to ${roomType.capacity} guests.`,
+        };
+      }
+      const pricing = calculateStayPricing({
+        nightlyRate: roomType.baseRate,
+        checkIn: input.checkIn,
+        checkOut: input.checkOut,
+        settings: data.settings,
+        paymentOption: input.paymentOption,
+      });
+      const room = findAvailableRoomForType(
+        data,
+        roomType.id,
+        input.checkIn,
+        input.checkOut,
+        startedAt,
+      );
+      if (!room) {
+        return {
+          ok: false,
+          message:
+            "No physical room is available for these dates. Another guest may have just booked it.",
+        };
+      }
+      const holdMinutes = Math.max(1, data.settings.holdMinutes);
+      const hold: BookingHold = {
+        id: bookingId("hold"),
+        roomTypeId: roomType.id,
+        propertyId: roomType.propertyId,
+        roomId: room.id,
+        checkIn: input.checkIn,
+        checkOut: input.checkOut,
+        createdAt: startedAt,
+        expiresAt: new Date(Date.now() + holdMinutes * 60_000).toISOString(),
+        status: "active",
+      };
+      const attempt: BookingAttempt = {
+        id: bookingId("attempt"),
+        holdId: hold.id,
+        roomTypeId: roomType.id,
+        propertyId: roomType.propertyId,
+        checkIn: input.checkIn,
+        checkOut: input.checkOut,
+        adults: input.adults,
+        children: input.children,
+        guest: input.guest,
+        additionalGuests: input.additionalGuests,
+        specialRequests: input.specialRequests,
+        paymentOption: input.paymentOption,
+        method: input.method,
+        pricing: toPricingSnapshot(pricing, startedAt),
+        status: "PENDING_PAYMENT",
+        paymentState: "PENDING",
+        reservationId: null,
+        confirmationToken: null,
+        createdAt: startedAt,
+        updatedAt: startedAt,
+      };
+      dispatch({ type: "booking/hold/add", hold });
+      dispatch({ type: "booking/attempt/add", attempt });
+      return { ok: true, attempt, hold };
+    },
+    [data],
+  );
+
+  const processBookingPayment = useCallback(
+    async (
+      attemptId: string,
+      outcome: SimulatedPaymentOutcome,
+    ): Promise<ProcessPaymentResult> => {
+      const attempt = data.bookingAttempts.find(
+        (item) => item.id === attemptId,
+      );
+      if (!attempt) {
+        return { ok: false, message: "This payment session was not found." };
+      }
+      if (attempt.paymentState === "SUCCEEDED" && attempt.reservationId) {
+        const existing = data.reservations.find(
+          (item) => item.id === attempt.reservationId,
+        );
+        if (existing?.confirmationToken) {
+          return {
+            ok: true,
+            reservation: existing,
+            confirmationToken: existing.confirmationToken,
+          };
+        }
+      }
+      if (attempt.paymentState === "PROCESSING") {
+        return {
+          ok: false,
+          message: "This payment is already being processed. Please wait.",
+        };
+      }
+      if (attempt.status !== "PENDING_PAYMENT") {
+        return {
+          ok: false,
+          message: "This payment session has already been completed.",
+        };
+      }
+      const processingAt = new Date().toISOString();
+      const hold = data.bookingHolds.find((item) => item.id === attempt.holdId);
+      if (!hold || !isHoldActive(hold, processingAt)) {
+        dispatch({ type: "booking/expire", now: processingAt });
+        return {
+          ok: false,
+          message:
+            "Your room hold has expired. Choose your room again to restart the booking.",
+        };
+      }
+
+      dispatch({
+        type: "booking/attempt/update",
+        id: attemptId,
+        patch: { paymentState: "PROCESSING", updatedAt: processingAt },
+      });
+
+      const result = await simulatedPaymentProvider.process({
+        attemptId,
+        amount: attempt.pricing.dueNow,
+        currency: "PHP",
+        method: attempt.method,
+        description: `Movietelle stay · ${attempt.checkIn} to ${attempt.checkOut}`,
+        outcome,
+      });
+
+      if (result.state !== "SUCCEEDED") {
+        const transaction: PaymentTransaction = {
+          id: bookingId("txn"),
+          attemptId: attempt.id,
+          reservationId: null,
+          kind: "charge",
+          state: result.state,
+          amount: attempt.pricing.dueNow,
+          method: attempt.method,
+          reference: result.reference,
+          createdAt: result.processedAt,
+          note: "Simulated payment did not complete.",
+        };
+        dispatch({ type: "booking/transaction/add", transaction });
+        dispatch({
+          type: "booking/attempt/update",
+          id: attempt.id,
+          patch: {
+            status:
+              result.state === "CANCELLED" ? "CANCELLED" : "PAYMENT_FAILED",
+            paymentState: result.state,
+            updatedAt: result.processedAt,
+          },
+        });
+        dispatch({
+          type: "booking/hold/status",
+          id: attempt.holdId,
+          status: "released",
+        });
+        return {
+          ok: false,
+          message:
+            result.state === "CANCELLED"
+              ? "Payment was cancelled. Your card was not charged and the room hold has been released."
+              : "Payment failed. No booking was created and the room hold has been released. You can try again.",
+        };
+      }
+
+      const confirmedAt = new Date().toISOString();
+      if (
+        hold.expiresAt <= confirmedAt ||
+        !isPhysicalRoomAvailable(
+          data,
+          hold.roomId,
+          attempt.checkIn,
+          attempt.checkOut,
+          confirmedAt,
+          hold.id,
+        )
+      ) {
+        dispatch({
+          type: "booking/attempt/update",
+          id: attempt.id,
+          patch: {
+            status: "EXPIRED",
+            paymentState: "FAILED",
+            updatedAt: confirmedAt,
+          },
+        });
+        dispatch({
+          type: "booking/hold/status",
+          id: attempt.holdId,
+          status: "expired",
+        });
+        return {
+          ok: false,
+          message:
+            "The room became unavailable before confirmation. No booking was created.",
+        };
+      }
+
+      const normalizedEmail = attempt.guest.email.trim().toLowerCase();
+      const existingGuest = data.guests.find(
+        (guest) => guest.email.trim().toLowerCase() === normalizedEmail,
+      );
+      const guest: Guest = existingGuest
+        ? {
+            ...existingGuest,
+            fullName: attempt.guest.fullName,
+            phone: attempt.guest.phone,
+            address: attempt.guest.address,
+            city: attempt.guest.city,
+            country: attempt.guest.country,
+          }
+        : {
+            id: bookingId("guest"),
+            fullName: attempt.guest.fullName,
+            email: attempt.guest.email,
+            phone: attempt.guest.phone,
+            address: attempt.guest.address,
+            city: attempt.guest.city,
+            country: attempt.guest.country,
+            idType: null,
+            idNumber: null,
+            idSubmittedAt: null,
+            createdAt: confirmedAt,
+            tags: ["Direct booking"],
+          };
+
+      const code = bookingReference(data);
+      const portalToken = guestPortalToken(data);
+      const confirmation = makeConfirmationToken(data);
+      const paymentStatus =
+        attempt.paymentOption === "deposit" ? "partial" : "paid";
+      const payment: Payment = {
+        id: bookingId("pay"),
+        reservationId: "",
+        amount: attempt.pricing.dueNow,
+        method: attempt.method,
+        status: paymentStatus,
+        paidAt: result.processedAt,
+        reference: result.reference,
+        refundedAmount: 0,
+      };
+      const reservation: Reservation = {
+        id: bookingId("res"),
+        code,
+        token: portalToken,
+        guestId: guest.id,
+        propertyId: attempt.propertyId,
+        roomId: hold.roomId,
+        checkIn: attempt.checkIn,
+        checkOut: attempt.checkOut,
+        adults: attempt.adults,
+        children: attempt.children,
+        bookingStatus: "confirmed",
+        lifecycleStatus: "CONFIRMED",
+        paymentStatus,
+        totalAmount: attempt.pricing.total,
+        balance: attempt.pricing.remainingBalance,
+        confirmationToken: confirmation,
+        pricingSnapshot: attempt.pricing,
+        paymentSnapshot: {
+          method: attempt.method,
+          option: attempt.paymentOption,
+          amountPaid: attempt.pricing.dueNow,
+          remainingBalance: attempt.pricing.remainingBalance,
+          status: paymentStatus,
+          reference: result.reference,
+          paidAt: result.processedAt,
+        },
+        specialRequests: attempt.specialRequests,
+        additionalGuests: attempt.additionalGuests,
+        registrationStatus: "not_started",
+        operationalStatus: "not_started",
+        arrivalConfirmedAt: null,
+        checkedInAt: null,
+        checkedOutAt: null,
+        accessReleasedAt: null,
+        notes: attempt.specialRequests,
+        createdAt: confirmedAt,
+      };
+      payment.reservationId = reservation.id;
+      const transaction: PaymentTransaction = {
+        id: bookingId("txn"),
+        attemptId: attempt.id,
+        reservationId: reservation.id,
+        kind: "charge",
+        state: "SUCCEEDED",
+        amount: attempt.pricing.dueNow,
+        method: attempt.method,
+        reference: result.reference,
+        createdAt: result.processedAt,
+        note:
+          attempt.paymentOption === "deposit"
+            ? "Deposit collected. Remaining balance due later."
+            : "Full payment collected.",
+      };
+      dispatch({
+        type: "booking/confirm",
+        now: confirmedAt,
+        attemptId: attempt.id,
+        holdId: attempt.holdId,
+        guest,
+        reservation,
+        payment,
+        transaction,
+        activity: activity(
+          "payment",
+          "Direct booking confirmed",
+          `${guest.fullName} booked ${code} · ${attempt.checkIn} to ${attempt.checkOut}.`,
+          reservation.id,
+        ),
+      });
+      return { ok: true, reservation, confirmationToken: confirmation };
+    },
+    [data],
+  );
+
+  const releaseBookingHold = useCallback((holdId: string) => {
+    dispatch({ type: "booking/hold/status", id: holdId, status: "released" });
+  }, []);
+
+  const updatePayment = useCallback(
+    (id: string, patch: Partial<Payment>) => {
+      const payment = data.payments.find((item) => item.id === id);
+      const previousRefund = payment?.refundedAmount ?? 0;
+      dispatch({ type: "payment/update", id, patch });
+      const nextRefund = patch.refundedAmount ?? previousRefund;
+      if (!payment || nextRefund <= previousRefund) {
+        return;
+      }
+      const refunded = nextRefund - previousRefund;
+      dispatch({
+        type: "booking/transaction/add",
+        transaction: {
+          id: bookingId("txn"),
+          attemptId: null,
+          reservationId: payment.reservationId,
+          kind: "refund",
+          state:
+            nextRefund >= (patch.amount ?? payment.amount)
+              ? "REFUNDED"
+              : "PARTIALLY_REFUNDED",
+          amount: refunded,
+          method: patch.method ?? payment.method,
+          reference: `RF-${payment.reference.slice(-8).toUpperCase()}`,
+          createdAt: new Date().toISOString(),
+          note: "Refund recorded from the staff workspace.",
+        },
+      });
+    },
+    [data.payments],
+  );
 
   const value = useMemo<MockDataContextValue>(
     () => ({
@@ -321,12 +793,14 @@ export function MockDataProvider({ children }: { children: React.ReactNode }) {
       upsertProperty: (property) =>
         dispatch({ type: "property/upsert", property }),
       upsertRoom: (room) => dispatch({ type: "room/upsert", room }),
-      updatePayment: (id, patch) =>
-        dispatch({ type: "payment/update", id, patch }),
+      updatePayment,
       updateTask: (id, patch) => dispatch({ type: "task/update", id, patch }),
       updateSettings: (patch) => dispatch({ type: "settings/update", patch }),
       addActivity: (item) => dispatch({ type: "activity/add", activity: item }),
       resetDemoData: () => dispatch({ type: "reset", data: createSeedData() }),
+      beginBookingCheckout,
+      processBookingPayment,
+      releaseBookingHold,
     }),
     [
       data,
@@ -337,6 +811,10 @@ export function MockDataProvider({ children }: { children: React.ReactNode }) {
       confirmArrival,
       completeCheckout,
       cancelReservation,
+      beginBookingCheckout,
+      processBookingPayment,
+      releaseBookingHold,
+      updatePayment,
     ],
   );
 

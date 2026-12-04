@@ -64,6 +64,14 @@ const statusTones: Record<string, BadgeTone> = {
   blocked: "neutral",
   approved: "success",
   done: "success",
+  PENDING_PAYMENT: "warning",
+  CONFIRMED: "success",
+  PAYMENT_FAILED: "danger",
+  EXPIRED: "danger",
+  CANCELLED: "danger",
+  CHECKED_IN: "success",
+  CHECKED_OUT: "neutral",
+  NO_SHOW: "warning",
 };
 
 const statusLabels: Record<string, string> = {
@@ -91,6 +99,14 @@ const statusLabels: Record<string, string> = {
   approved: "Approved",
   in_progress_task: "In progress",
   done: "Done",
+  PENDING_PAYMENT: "Pending payment",
+  CONFIRMED: "Confirmed",
+  PAYMENT_FAILED: "Payment failed",
+  EXPIRED: "Expired",
+  CANCELLED: "Cancelled",
+  CHECKED_IN: "Checked in",
+  CHECKED_OUT: "Checked out",
+  NO_SHOW: "No show",
 };
 
 export function StatusBadge({

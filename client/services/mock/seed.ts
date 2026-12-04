@@ -9,7 +9,9 @@ import type {
   Property,
   Registration,
   Reservation,
+  ReservationLifecycleStatus,
   Room,
+  RoomBlock,
   RoomType,
   StaffTask,
 } from "@/types/domain";
@@ -376,6 +378,23 @@ const rooms: Room[] = [
     amenities: ["Double bed", "Mountain view"],
     readinessNote: "Blocked for owner use",
     lastInspectedAt: at(-6, 10),
+  },
+];
+
+const roomBlocks: RoomBlock[] = [
+  {
+    id: "block-siargao-ac",
+    roomId: "room-siargao-2",
+    from: daysFromToday(-1),
+    to: daysFromToday(7),
+    reason: "Air-conditioning repair",
+  },
+  {
+    id: "block-baguio-owner",
+    roomId: "room-baguio-3",
+    from: daysFromToday(2),
+    to: daysFromToday(6),
+    reason: "Reserved for owner use",
   },
 ];
 
@@ -1006,6 +1025,28 @@ const reservationSeeds: ReservationSeed[] = [
   },
 ];
 
+function lifecycleFor(seed: ReservationSeed): ReservationLifecycleStatus {
+  if (
+    seed.bookingStatus === "cancelled" ||
+    seed.operationalStatus === "cancelled"
+  ) {
+    return "CANCELLED";
+  }
+  if (seed.operationalStatus === "expired") {
+    return "EXPIRED";
+  }
+  if (seed.operationalStatus === "checked_out") {
+    return "CHECKED_OUT";
+  }
+  if (seed.operationalStatus === "checked_in") {
+    return "CHECKED_IN";
+  }
+  if (seed.bookingStatus === "pending") {
+    return "PENDING_PAYMENT";
+  }
+  return "CONFIRMED";
+}
+
 const reservations: Reservation[] = reservationSeeds.map((seed, index) => ({
   id: seed.id,
   code: seed.code,
@@ -1018,9 +1059,15 @@ const reservations: Reservation[] = reservationSeeds.map((seed, index) => ({
   adults: seed.adults,
   children: seed.children,
   bookingStatus: seed.bookingStatus,
+  lifecycleStatus: lifecycleFor(seed),
   paymentStatus: seed.paymentStatus,
   totalAmount: seed.totalAmount,
   balance: seed.balance,
+  confirmationToken: null,
+  pricingSnapshot: null,
+  paymentSnapshot: null,
+  specialRequests: seed.notes ?? "",
+  additionalGuests: [],
   registrationStatus: seed.registrationStatus,
   operationalStatus: seed.operationalStatus,
   arrivalConfirmedAt:
@@ -1270,6 +1317,9 @@ export function createSeedData(): AppData {
     activities,
     tasks,
     bookingHolds: [],
+    roomBlocks,
+    bookingAttempts: [],
+    paymentTransactions: [],
     settings: {
       propertyName: "Movietelle Portfolio",
       supportEmail: "stay@movietelle.example",
