@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { Building2, MapPin, Search } from "lucide-react";
+import { PublicContainer } from "@/components/layout/public/public-container";
+import { PublicPageHeading } from "@/components/layout/public/public-page-heading";
 import { PropertyCard } from "@/components/public/property-card";
 import { useMockData } from "@/components/providers/mock-data-provider";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -75,19 +77,12 @@ export function PropertyListingView() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-5 py-12 sm:px-8">
-      <div className="max-w-2xl">
-        <p className="text-[11px] font-semibold tracking-[0.16em] text-primary uppercase">
-          The collection
-        </p>
-        <h1 className="mt-3 text-3xl font-semibold tracking-[-0.04em] text-ink sm:text-4xl">
-          Find your kind of stay
-        </h1>
-        <p className="mt-3 text-sm leading-7 text-muted">
-          Every property is looked after by our own team. Compare locations,
-          room types, and nightly rates before choosing your dates.
-        </p>
-      </div>
+    <PublicContainer>
+      <PublicPageHeading
+        eyebrow="The collection"
+        title="Find your kind of stay"
+        description="Every property is looked after by our own team. Compare locations, room types, and nightly rates before choosing your dates."
+      />
 
       <div className="mt-8 flex flex-col gap-3 rounded-card border border-line bg-surface p-4 shadow-subtle sm:flex-row sm:items-center">
         <SearchInput
@@ -156,6 +151,6 @@ export function PropertyListingView() {
         <MapPin className="size-3.5" aria-hidden />
         All properties are fictional examples used by this frontend prototype.
       </p>
-    </div>
+    </PublicContainer>
   );
 }

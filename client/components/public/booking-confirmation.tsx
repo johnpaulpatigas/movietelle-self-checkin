@@ -20,41 +20,26 @@ import {
   Users,
 } from "lucide-react";
 import { PricingSummary } from "@/components/public/pricing-summary";
+import { PublicContainer } from "@/components/layout/public/public-container";
 import { useMockData } from "@/components/providers/mock-data-provider";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
+import { DetailList, DetailRow } from "@/components/ui/detail-list";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { formatCurrency, humanize } from "@/lib/format";
-
-function DetailLine({
-  label,
-  value,
-}: {
-  label: string;
-  value: React.ReactNode;
-}) {
-  return (
-    <div className="flex items-start justify-between gap-4 border-b border-line py-2.5 last:border-0">
-      <p className="text-xs text-muted">{label}</p>
-      <div className="max-w-[68%] text-right text-xs font-medium text-ink">
-        {value}
-      </div>
-    </div>
-  );
-}
 
 export function BookingConfirmation({ token }: { token: string }) {
   const { data, ready } = useMockData();
 
   if (!ready) {
     return (
-      <div className="mx-auto w-full max-w-4xl space-y-4 px-5 py-12 sm:px-8">
+      <PublicContainer width="compact" className="space-y-4 py-12">
         <Skeleton className="h-32 w-full" />
         <Skeleton className="h-64 w-full" />
-      </div>
+      </PublicContainer>
     );
   }
 
@@ -64,7 +49,7 @@ export function BookingConfirmation({ token }: { token: string }) {
 
   if (!reservation) {
     return (
-      <div className="mx-auto w-full max-w-3xl px-5 py-16 sm:px-8">
+      <PublicContainer width="narrow" className="py-16">
         <Card>
           <EmptyState
             icon={<CircleAlert className="size-4" aria-hidden />}
@@ -85,7 +70,7 @@ export function BookingConfirmation({ token }: { token: string }) {
             }
           />
         </Card>
-      </div>
+      </PublicContainer>
     );
   }
 
@@ -110,7 +95,7 @@ export function BookingConfirmation({ token }: { token: string }) {
   };
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8">
+    <PublicContainer>
       <div className="rounded-card border border-success/25 bg-success/8 p-6 sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-4">
@@ -198,28 +183,30 @@ export function BookingConfirmation({ token }: { token: string }) {
               <Badge tone="neutral">{guest?.email}</Badge>
             </CardHeader>
             <CardBody>
-              <DetailLine label="Lead guest" value={guest?.fullName ?? "—"} />
-              <DetailLine label="Phone" value={guest?.phone ?? "—"} />
-              <DetailLine
-                label="Address"
-                value={
-                  guest
-                    ? `${guest.address}, ${guest.city}, ${guest.country}`
-                    : "—"
-                }
-              />
-              {reservation.additionalGuests.length ? (
-                <DetailLine
-                  label="Additional guests"
-                  value={reservation.additionalGuests.join(", ")}
+              <DetailList>
+                <DetailRow label="Lead guest" value={guest?.fullName ?? "—"} />
+                <DetailRow label="Phone" value={guest?.phone ?? "—"} />
+                <DetailRow
+                  label="Address"
+                  value={
+                    guest
+                      ? `${guest.address}, ${guest.city}, ${guest.country}`
+                      : "—"
+                  }
                 />
-              ) : null}
-              {reservation.specialRequests ? (
-                <DetailLine
-                  label="Special requests"
-                  value={reservation.specialRequests}
-                />
-              ) : null}
+                {reservation.additionalGuests.length ? (
+                  <DetailRow
+                    label="Additional guests"
+                    value={reservation.additionalGuests.join(", ")}
+                  />
+                ) : null}
+                {reservation.specialRequests ? (
+                  <DetailRow
+                    label="Special requests"
+                    value={reservation.specialRequests}
+                  />
+                ) : null}
+              </DetailList>
             </CardBody>
           </Card>
 
@@ -229,40 +216,46 @@ export function BookingConfirmation({ token }: { token: string }) {
               <StatusBadge status={reservation.paymentStatus} />
             </CardHeader>
             <CardBody>
-              <DetailLine
-                label="Method"
-                value={payment ? humanize(payment.method) : "—"}
-              />
-              <DetailLine
-                label="Reference"
-                value={
-                  <span className="font-mono">{payment?.reference ?? "—"}</span>
-                }
-              />
-              <DetailLine
-                label="Paid at"
-                value={payment ? formatDateTime(payment.paidAt) : "—"}
-              />
-              <DetailLine
-                label="Paid now"
-                value={formatCurrency(
-                  reservation.paymentSnapshot?.amountPaid ??
-                    payment?.amount ??
-                    0,
-                )}
-              />
-              <DetailLine
-                label="Remaining balance"
-                value={
-                  <span
-                    className={
-                      reservation.balance > 0 ? "text-warning" : "text-success"
-                    }
-                  >
-                    {formatCurrency(reservation.balance)}
-                  </span>
-                }
-              />
+              <DetailList>
+                <DetailRow
+                  label="Method"
+                  value={payment ? humanize(payment.method) : "—"}
+                />
+                <DetailRow
+                  label="Reference"
+                  value={
+                    <span className="font-mono">
+                      {payment?.reference ?? "—"}
+                    </span>
+                  }
+                />
+                <DetailRow
+                  label="Paid at"
+                  value={payment ? formatDateTime(payment.paidAt) : "—"}
+                />
+                <DetailRow
+                  label="Paid now"
+                  value={formatCurrency(
+                    reservation.paymentSnapshot?.amountPaid ??
+                      payment?.amount ??
+                      0,
+                  )}
+                />
+                <DetailRow
+                  label="Remaining balance"
+                  value={
+                    <span
+                      className={
+                        reservation.balance > 0
+                          ? "text-warning"
+                          : "text-success"
+                      }
+                    >
+                      {formatCurrency(reservation.balance)}
+                    </span>
+                  }
+                />
+              </DetailList>
               {reservation.balance > 0 ? (
                 <p className="mt-3 rounded-control bg-warning/8 px-3 py-2.5 text-[11px] leading-5 text-warning">
                   The remaining balance is payable directly to the property.
@@ -385,6 +378,6 @@ export function BookingConfirmation({ token }: { token: string }) {
           </p>
         </aside>
       </div>
-    </div>
+    </PublicContainer>
   );
 }

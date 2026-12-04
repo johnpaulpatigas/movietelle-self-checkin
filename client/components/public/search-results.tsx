@@ -6,6 +6,8 @@ import { useSearchParams } from "next/navigation";
 import { CalendarDays, Search, SlidersHorizontal, Users } from "lucide-react";
 import { BookingSearchForm } from "@/components/public/booking-search-form";
 import { RoomTypeCard } from "@/components/public/room-type-card";
+import { PublicContainer } from "@/components/layout/public/public-container";
+import { PublicPageHeading } from "@/components/layout/public/public-page-heading";
 import { useMockData } from "@/components/providers/mock-data-provider";
 import { buttonStyles } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -74,22 +76,20 @@ export function SearchResultsView() {
     configuredDepositAmount(total, data.settings);
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-5 py-10 sm:px-8">
-      <div className="max-w-2xl">
-        <p className="text-[11px] font-semibold tracking-[0.16em] text-primary uppercase">
-          Availability
-        </p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-[-0.04em] text-ink sm:text-4xl">
-          Rooms for your dates
-        </h1>
-        <p className="mt-2 text-sm leading-7 text-muted">
-          {propertyName} · {formatDate(checkIn)} to {formatDate(checkOut)} ·{" "}
-          {adults} {adults === 1 ? "adult" : "adults"}
-          {children
-            ? `, ${children} ${children === 1 ? "child" : "children"}`
-            : ""}
-        </p>
-      </div>
+    <PublicContainer>
+      <PublicPageHeading
+        eyebrow="Availability"
+        title="Rooms for your dates"
+        description={
+          <>
+            {propertyName} · {formatDate(checkIn)} to {formatDate(checkOut)} ·{" "}
+            {adults} {adults === 1 ? "adult" : "adults"}
+            {children
+              ? `, ${children} ${children === 1 ? "child" : "children"}`
+              : ""}
+          </>
+        }
+      />
 
       <div className="mt-6">
         <BookingSearchForm
@@ -191,6 +191,6 @@ export function SearchResultsView() {
           Check-out day is free for the next arrival
         </span>
       </div>
-    </div>
+    </PublicContainer>
   );
 }

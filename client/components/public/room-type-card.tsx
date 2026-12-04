@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BedDouble, Expand, ImageIcon, Users } from "lucide-react";
+import { PropertyBackdrop } from "@/components/public/property-visual";
 import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/format";
@@ -15,13 +16,11 @@ export function RoomTypeVisual({
   className?: string;
 }) {
   return (
-    <div
-      className={`relative overflow-hidden ${className}`}
-      style={{
-        backgroundImage: `linear-gradient(135deg, ${property.accent} 0%, #334b3b 58%, #1b2a20 100%)`,
-      }}
+    <PropertyBackdrop
+      accent={property.accent}
+      angle={135}
+      className={className}
     >
-      <div className="absolute inset-0 opacity-20 [background-image:radial-gradient(circle_at_24%_24%,white_0,transparent_36%),radial-gradient(circle_at_78%_70%,white_0,transparent_38%)]" />
       <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3">
         <p className="text-sm font-semibold text-white">{roomType.name}</p>
         <span className="flex items-center gap-1 rounded-full border border-white/20 bg-white/10 px-2 py-1 text-[10px] text-white/75 backdrop-blur">
@@ -29,7 +28,7 @@ export function RoomTypeVisual({
           {roomType.photos[0] ?? "Photo coming soon"}
         </span>
       </div>
-    </div>
+    </PropertyBackdrop>
   );
 }
 

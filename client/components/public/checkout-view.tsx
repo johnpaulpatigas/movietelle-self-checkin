@@ -20,15 +20,19 @@ import {
 } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
+import { PublicContainer } from "@/components/layout/public/public-container";
+import { PublicPageHeading } from "@/components/layout/public/public-page-heading";
 import { RoomTypeVisual } from "@/components/public/room-type-card";
 import { PricingSummary } from "@/components/public/pricing-summary";
 import { useMockData } from "@/components/providers/mock-data-provider";
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { Input, Select, Textarea } from "@/components/ui/input";
+import { RadioCard } from "@/components/ui/radio";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { formatCountdown, useHoldCountdown } from "@/hooks/use-hold-countdown";
 import { useToday } from "@/hooks/use-today";
@@ -321,7 +325,7 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
   }).toString()}`;
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-5 py-10 sm:px-8">
+    <PublicContainer>
       <Link
         href={searchBack}
         className="inline-flex items-center gap-1.5 text-xs font-medium text-muted transition-colors hover:text-primary"
@@ -329,22 +333,17 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
         <ArrowLeft className="size-3.5" aria-hidden /> Back to availability
       </Link>
 
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-[11px] font-semibold tracking-[0.16em] text-primary uppercase">
-            Secure checkout
-          </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-[-0.04em] text-ink sm:text-4xl">
-            Complete your booking
-          </h1>
-          <p className="mt-2 text-sm text-muted">
-            {property.name} · {roomType.name}
-          </p>
-        </div>
-        <Badge tone="neutral">
-          <LockKeyhole className="size-3" aria-hidden /> Prototype checkout
-        </Badge>
-      </div>
+      <PublicPageHeading
+        className="mt-4"
+        eyebrow="Secure checkout"
+        title="Complete your booking"
+        description={`${property.name} · ${roomType.name}`}
+        actions={
+          <Badge tone="neutral">
+            <LockKeyhole className="size-3" aria-hidden /> Prototype checkout
+          </Badge>
+        }
+      />
 
       <div className="mt-7 grid gap-6 lg:grid-cols-[1fr_380px] lg:items-start">
         <div className="space-y-5">
@@ -389,15 +388,7 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
             </CardBody>
           </Card>
 
-          {paymentError ? (
-            <div
-              role="alert"
-              className="flex items-start gap-2 rounded-card border border-danger/25 bg-danger/8 p-4 text-xs leading-5 text-danger"
-            >
-              <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-              {paymentError}
-            </div>
-          ) : null}
+          {paymentError ? <Alert tone="danger">{paymentError}</Alert> : null}
 
           {!activeAttempt ? (
             <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
@@ -540,64 +531,42 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
                   <CardBody className="space-y-4">
                     <fieldset className="grid gap-3 sm:grid-cols-2">
                       <legend className="sr-only">Payment option</legend>
-                      <label
-                        className={`flex cursor-pointer flex-col gap-2 rounded-card border p-4 transition-colors ${
-                          paymentOption === "full"
-                            ? "border-primary bg-primary/5"
-                            : "border-line hover:bg-canvas"
-                        }`}
-                      >
-                        <span className="flex items-center justify-between gap-2">
-                          <span className="flex items-center gap-2 text-sm font-semibold text-ink">
-                            <input
-                              type="radio"
-                              value="full"
-                              className="accent-primary"
-                              {...form.register("paymentOption")}
-                            />
-                            Pay in full
-                          </span>
+                      <RadioCard
+                        selected={paymentOption === "full"}
+                        label="Pay in full"
+                        description={`${formatCurrency(livePricing.total)} now. Nothing else to pay at the property.`}
+                        value="full"
+                        icon={
                           <Sparkles
                             className="size-4 text-primary"
                             aria-hidden
                           />
-                        </span>
-                        <span className="text-xs leading-5 text-muted">
-                          {formatCurrency(livePricing.total)} now. Nothing else
-                          to pay at the property.
-                        </span>
-                      </label>
-                      <label
-                        className={`flex cursor-pointer flex-col gap-2 rounded-card border p-4 transition-colors ${
-                          paymentOption === "deposit"
-                            ? "border-primary bg-primary/5"
-                            : "border-line hover:bg-canvas"
-                        } ${canChooseDeposit ? "" : "cursor-not-allowed opacity-60"}`}
-                      >
-                        <span className="flex items-center justify-between gap-2">
-                          <span className="flex items-center gap-2 text-sm font-semibold text-ink">
-                            <input
-                              type="radio"
-                              value="deposit"
-                              className="accent-primary"
-                              disabled={!canChooseDeposit}
-                              {...form.register("paymentOption")}
-                            />
-                            Pay a deposit
-                          </span>
+                        }
+                        {...form.register("paymentOption")}
+                      />
+                      <RadioCard
+                        selected={paymentOption === "deposit"}
+                        label="Pay a deposit"
+                        description={
+                          <>
+                            {formatCurrency(livePricing.depositAmount)} now,{" "}
+                            {formatCurrency(livePricing.remainingBalance)}{" "}
+                            later.
+                            {canChooseDeposit
+                              ? ` ${data.settings.depositValue}${data.settings.depositPolicy === "percentage" ? "%" : " PHP"} deposit policy.`
+                              : " A deposit is not available for this stay."}
+                          </>
+                        }
+                        value="deposit"
+                        disabled={!canChooseDeposit}
+                        icon={
                           <Landmark
                             className="size-4 text-primary"
                             aria-hidden
                           />
-                        </span>
-                        <span className="text-xs leading-5 text-muted">
-                          {formatCurrency(livePricing.depositAmount)} now,{" "}
-                          {formatCurrency(livePricing.remainingBalance)} later.
-                          {canChooseDeposit
-                            ? ` ${data.settings.depositValue}${data.settings.depositPolicy === "percentage" ? "%" : " PHP"} deposit policy.`
-                            : " A deposit is not available for this stay."}
-                        </span>
-                      </label>
+                        }
+                        {...form.register("paymentOption")}
+                      />
                     </fieldset>
                     <Field
                       label="Payment method"
@@ -852,6 +821,6 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
           </div>
         </aside>
       </div>
-    </div>
+    </PublicContainer>
   );
 }

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, BedDouble, MapPin } from "lucide-react";
+import { PropertyBackdrop } from "@/components/public/property-visual";
 import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/format";
@@ -15,13 +16,7 @@ export function PropertyVisual({
   label?: string;
 }) {
   return (
-    <div
-      className={`relative overflow-hidden ${className}`}
-      style={{
-        backgroundImage: `linear-gradient(140deg, ${property.accent} 0%, #26392d 62%, #18251d 100%)`,
-      }}
-    >
-      <div className="absolute inset-0 opacity-25 [background-image:radial-gradient(circle_at_20%_20%,white_0,transparent_38%),radial-gradient(circle_at_82%_78%,white_0,transparent_42%)]" />
+    <PropertyBackdrop accent={property.accent} className={className}>
       <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3">
         <div>
           <p className="text-[10px] font-semibold tracking-[0.16em] text-white/60 uppercase">
@@ -35,7 +30,7 @@ export function PropertyVisual({
           {property.photos[0] ?? "Coming soon"}
         </span>
       </div>
-    </div>
+    </PropertyBackdrop>
   );
 }
 

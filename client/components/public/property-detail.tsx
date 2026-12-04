@@ -10,7 +10,10 @@ import {
   Phone,
   Users,
 } from "lucide-react";
+import { PublicContainer } from "@/components/layout/public/public-container";
+import { PublicPageHeading } from "@/components/layout/public/public-page-heading";
 import { BookingSearchForm } from "@/components/public/booking-search-form";
+import { PropertyBackdrop } from "@/components/public/property-visual";
 import { RoomTypeCard } from "@/components/public/room-type-card";
 import { useMockData } from "@/components/providers/mock-data-provider";
 import { Badge } from "@/components/ui/badge";
@@ -26,16 +29,14 @@ function Gallery({ property }: { property: Property }) {
   return (
     <div className="grid gap-2 sm:grid-cols-3 sm:grid-rows-2">
       {labels.map((label, index) => (
-        <div
+        <PropertyBackdrop
           key={`${label}-${index}`}
-          className={`relative overflow-hidden rounded-card border border-line ${
+          accent={property.accent}
+          angle={140 + index * 12}
+          className={`rounded-card border border-line ${
             index === 0 ? "sm:col-span-2 sm:row-span-2" : ""
           } ${index === 0 ? "h-72 sm:h-full" : "h-32 sm:h-full"}`}
-          style={{
-            backgroundImage: `linear-gradient(${140 + index * 12}deg, ${property.accent} 0%, #26392d 66%, #18251d 100%)`,
-          }}
         >
-          <div className="absolute inset-0 opacity-20 [background-image:radial-gradient(circle_at_20%_20%,white_0,transparent_38%),radial-gradient(circle_at_80%_76%,white_0,transparent_40%)]" />
           <div className="absolute inset-x-4 bottom-3 flex items-end justify-between gap-2">
             <span className="text-[11px] font-medium text-white/75">
               {label}
@@ -44,7 +45,7 @@ function Gallery({ property }: { property: Property }) {
               Photo pending
             </span>
           </div>
-        </div>
+        </PropertyBackdrop>
       ))}
     </div>
   );
@@ -91,7 +92,7 @@ export function PublicPropertyDetail({ slug }: { slug: string }) {
     : 0;
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-5 py-10 sm:px-8">
+    <PublicContainer>
       <Link
         href="/properties"
         className="inline-flex items-center gap-1.5 text-xs font-medium text-muted transition-colors hover:text-primary"
@@ -100,37 +101,33 @@ export function PublicPropertyDetail({ slug }: { slug: string }) {
         All properties
       </Link>
 
-      <div className="mt-5 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-        <div className="max-w-2xl">
-          <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.14em] text-primary uppercase">
-            <MapPin className="size-3.5" aria-hidden />
-            {property.city}, {property.province}
-          </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-[-0.045em] text-ink sm:text-4xl">
-            {property.name}
-          </h1>
-          <p className="mt-3 text-sm leading-7 text-muted">
-            {property.description}
-          </p>
-          <div className="mt-4 flex flex-wrap gap-1.5">
-            {property.amenities.map((amenity) => (
-              <Badge key={amenity} tone="neutral">
-                {amenity}
-              </Badge>
-            ))}
-          </div>
-        </div>
-        <div className="shrink-0 rounded-card border border-line bg-surface px-5 py-4 shadow-subtle">
-          <p className="text-[10px] tracking-[0.12em] text-muted uppercase">
-            Rooms from
-          </p>
-          <p className="mt-1 text-2xl font-semibold text-ink">
-            {formatCurrency(startingRate)}
-            <span className="text-xs font-normal text-muted"> / night</span>
-          </p>
-          <p className="mt-1 text-[11px] text-muted">
-            Check-in {property.checkInTime} · Check-out {property.checkOutTime}
-          </p>
+      <div className="mt-5">
+        <PublicPageHeading
+          eyebrow={`${property.city}, ${property.province}`}
+          title={property.name}
+          description={property.description}
+          actions={
+            <div className="rounded-card border border-line bg-surface px-5 py-4 shadow-subtle">
+              <p className="text-[10px] tracking-[0.12em] text-muted uppercase">
+                Rooms from
+              </p>
+              <p className="mt-1 text-2xl font-semibold text-ink">
+                {formatCurrency(startingRate)}
+                <span className="text-xs font-normal text-muted"> / night</span>
+              </p>
+              <p className="mt-1 text-[11px] text-muted">
+                Check-in {property.checkInTime} · Check-out{" "}
+                {property.checkOutTime}
+              </p>
+            </div>
+          }
+        />
+        <div className="mt-4 flex flex-wrap gap-1.5">
+          {property.amenities.map((amenity) => (
+            <Badge key={amenity} tone="neutral">
+              {amenity}
+            </Badge>
+          ))}
         </div>
       </div>
 
@@ -247,6 +244,6 @@ export function PublicPropertyDetail({ slug }: { slug: string }) {
           </p>
         </aside>
       </div>
-    </div>
+    </PublicContainer>
   );
 }
