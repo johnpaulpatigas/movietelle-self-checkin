@@ -1,11 +1,12 @@
 # Development report
 
-Date: 29 November 2026  
-Status: Frontend prototype complete; production browser acceptance complete
+Date: 4 December 2026  
+Status: Frontend prototype complete; public booking website and production browser acceptance complete
 
-This report is organized as an A–P handoff: project context, implementation,
-shared architecture, verification, limitations, and the complete commit trail.
-Milestone-level progress is kept separately in `DEVELOPMENT_STATUS.md`.
+This report is organized as an A–Q handoff: project context, implementation,
+shared architecture, verification, limitations, the public booking milestone,
+and the complete commit trail. Milestone-level progress is kept separately in
+`DEVELOPMENT_STATUS.md`.
 
 ## A. Project overview
 
@@ -15,6 +16,9 @@ giving staff clear operational visibility.
 
 The delivered prototype includes:
 
+- A customer-facing booking website with property browsing, availability search,
+  room-type comparison, simulated checkout, holds, payment outcomes, and
+  confirmation.
 - A public guest portal for booking lookup, five-step registration, QR entry,
   and self check-out.
 - A desktop-first administrator workspace with every requested navigation
@@ -33,33 +37,37 @@ runtime dependencies.
 
 Delivered routes:
 
-| Route                      | Purpose                                            |
-| -------------------------- | -------------------------------------------------- |
-| `/`                        | Public entry point with staff and demo guest links |
-| `/check-in`                | Guest booking-token and email lookup               |
-| `/check-in/[token]`        | Five-step registration with save/resume            |
-| `/check-out`               | Guest departure lookup                             |
-| `/check-out/[token]`       | Departure checklist and confirmation               |
-| `/qr/[propertyId]`         | Static property QR landing page                    |
-| `/dashboard`               | Operational overview                               |
-| `/reservations`            | Reservation list, filters, details, cancellation   |
-| `/admin/check-in`          | Registration review and arrival desk               |
-| `/admin/check-out`         | Departure desk and staff completion                |
-| `/calendar`                | Occupancy calendar and conflict detection          |
-| `/properties`              | Property cards and portfolio access                |
-| `/properties/[propertyId]` | Property details, rules, release conditions        |
-| `/rooms`                   | Room readiness, filters, and status changes        |
-| `/guests`                  | Guest directory, profiles, and contact edits       |
-| `/payments`                | Payment ledger, edits, refunds, and balances       |
-| `/settings`                | Workspace preferences and demo-data restoration    |
+| Route                              | Purpose                                                 |
+| ---------------------------------- | ------------------------------------------------------- |
+| `/`                                | Public booking landing page and availability search     |
+| `/properties`                      | Public property collection                              |
+| `/properties/[slug]`               | Public property detail, room types, rules, and contact  |
+| `/search`                          | Availability search results with pricing                |
+| `/book/[roomId]`                   | Guest details, hold, and simulated checkout             |
+| `/booking/confirmation/[token]`    | Booking confirmation, snapshots, and guest portal link  |
+| `/check-in`                        | Guest booking-token and email lookup                    |
+| `/check-in/[token]`                | Five-step registration with save/resume                 |
+| `/check-out`                       | Guest departure lookup                                  |
+| `/check-out/[token]`               | Departure checklist and confirmation                    |
+| `/qr/[propertyId]`                 | Static property QR landing page                         |
+| `/dashboard`                       | Operational overview                                    |
+| `/reservations`                    | Reservation list, filters, details, cancellation        |
+| `/admin/check-in`                  | Registration review and arrival desk                    |
+| `/admin/check-out`                 | Departure desk and staff completion                     |
+| `/calendar`                        | Occupancy calendar and conflict detection               |
+| `/admin/properties`                | Property cards and portfolio access                     |
+| `/admin/properties/[propertyId]`   | Property details, rules, release conditions             |
+| `/rooms`                           | Room readiness, filters, and status changes             |
+| `/guests`                          | Guest directory, profiles, and contact edits            |
+| `/payments`                        | Payment ledger, refunds, balances, transaction ledger   |
+| `/settings`                        | Workspace, booking, deposit, and demo-data settings     |
 
-No routes were added or removed during refinement. `/` moved into the guest
-route group so it inherits the same shell as the other public pages.
-
-Guest registration and arrival are intentionally separate events. Submission
-never checks in a guest; manual access remains conditional on registration,
-identity review, payment status, property release windows, and staff review.
-A static property QR code only starts a lookup and never grants access.
+Staff property management now lives under `/admin/properties` so the required
+public `/properties` route can coexist with it. Guest registration and arrival
+remain intentionally separate events. Submission never checks in a guest;
+manual access remains conditional on registration, identity review, payment
+status, property release windows, and staff review. A static property QR code
+only starts a lookup and never grants access.
 
 ## C. Repository and workspace layout
 
@@ -74,23 +82,27 @@ The client is organized as:
 
 ```text
 app/
+  (public)/       Customer booking website with public shell layout
   (admin)/        Staff routes with shared admin shell layout
-  (guest)/        Public guest portal routes (including `/`)
+  (guest)/        Guest self check-in and check-out portal
   globals.css     Design tokens and global styles
   layout.tsx      Root layout and providers
 components/
   layout/
     admin/        Shell composition, sidebar, navigation, header,
                   user menu, property switcher, mobile navigation
+    public/       Public shell composition, header, content, footer
     guest/        Shell composition, header, content, footer
     nav-config.ts Shared navigation metadata
     header-search.tsx, page-header.tsx, brand.tsx
   providers/      Query, toast, today, mock data, property scope
+  public/         Booking search, cards, checkout, confirmation
   ui/             Custom primitives (see section L)
   ...             Feature-specific dashboard, guest, and admin views
-hooks/            useToday
+hooks/            useToday, useNow, useHoldCountdown, pagination
 lib/              Dates, formatting, class utility
 services/
+  booking/        Availability, pricing, payment boundary, record helpers
   contracts.ts    Future Express API contract
   mock/           Seed data, simulated API, reducer
 types/domain.ts   Canonical domain interfaces
@@ -343,8 +355,8 @@ in this environment, so visual appearance remains unverified.
 
 | Command                                                  | Result                                                     |
 | -------------------------------------------------------- | ---------------------------------------------------------- |
-| `npm run build --workspace=@movietelle/client`           | pass — 20 routes, Cache Components enabled                 |
-| `npx playwright test -c playwright.acceptance.config.ts` | pass — 74 tests, 0 failed (37 desktop + 37 mobile, 53.1 s) |
+| `npm run build --workspace=@movietelle/client`           | pass — 25 routes, Cache Components enabled                 |
+| `npx playwright test -c playwright.acceptance.config.ts` | pass — 98 tests, 0 failed (49 desktop + 49 mobile)         |
 | `npm run typecheck --workspace=@movietelle/client`       | pass — strict TypeScript                                   |
 | `npm run lint`                                           | pass — client and server workspaces                        |
 | `npm run format:check`                                   | limited — see below                                        |
@@ -385,15 +397,17 @@ touch/mobile flags, with `en-PH` locale and `Asia/Manila` timezone.
 | Guest portal  | Lookup validation, keyboard submit, whitespace trimming, uppercase tokens, invalid/expired/cancelled tokens, five-step registration with validation and draft resume/isolation/malformed-draft recovery, QR landing, check-out eligibility/checklist/confirmation, duplicate and invalid check-out tokens                                   | 9/9 per project |
 | Administrator | Dashboard metrics/chart/queue, reservations search/filters/deep links/guest-link copy/cancellation, persisted guest verification, check-in lifecycle, approval release conditions, check-out completion and duplicate prevention, calendar navigation and overlap detection, settings validation/persistence, global search guest deep link | 9/9 per project |
 | Payments      | Ledger list/filter/search, mark partial paid, mark paid partial, refund and access gating, edit validation/persistence, property scoping                                                                                                                                                                                                    | 6/6 per project |
+| Public site   | Landing browse, property collection and detail, availability search and pricing, date-blocked rooms, successful payment/confirmation, admin integration, failed/cancelled payment, hold expiry, refresh resume, responsive overflow, no console errors                              | 8/8 per project |
 | Shared UI     | Dialog focus trap and Escape, dropdown Home/End, tabs arrow keys, switch `aria-checked`, mobile navigation Escape/focus trap, skip-link focus, no horizontal document overflow at 1440/768/390/320, no console errors on routed app                                                                                                         | 9/9 per project |
-| Routed app    | `/dashboard`, `/reservations`, `/admin/check-in`, `/admin/check-out`, `/calendar`, `/properties`, `/rooms`, `/guests`, `/payments`, `/settings`, `/`, `/check-in`, `/check-in/[token]`, `/check-out`, `/check-out/[token]`, `/qr/[propertyId]`, plus property detail and reservations deep links                                            | all 74 tests    |
+| Routed app    | `/`, `/properties`, `/properties/[slug]`, `/search`, `/dashboard`, `/reservations`, `/admin/check-in`, `/admin/check-out`, `/calendar`, `/admin/properties`, `/rooms`, `/guests`, `/payments`, `/settings`, `/check-in`, `/check-in/[token]`, `/check-out`, `/check-out/[token]`, `/qr/[propertyId]`, plus property detail and reservation deep links                            | all 98 tests    |
 
-Fifty screenshots were written to `artifacts/screenshots/` (exploratory route,
-workflow, dialog, property-scoped, and viewport captures). Screenshots and
-traces were retained but **not visually inspected**; this environment does not
-expose image inspection. Layout correctness was checked through
-`document.documentElement.scrollWidth` and computed layout, not by judging
-rendered appearance.
+Screenshots were written to `artifacts/screenshots/` (exploratory route,
+workflow, dialog, property-scoped, public booking, and viewport captures).
+Public website screenshots were visually inspected during this milestone; the
+helper scrolls to the top before capture so sticky headers stay in place. Layout
+correctness was also checked through
+`document.documentElement.scrollWidth` and computed layout. Formal
+assistive-technology review remains outstanding.
 
 ### N.3 Confirmed defects and fixes
 
@@ -543,6 +557,101 @@ This documentation update is the final commit of the milestone. No push,
 history rewrite, or force push was performed.
 
 Start the prototype with `npm run dev:client` and open
-<http://localhost:3000>. The root page links to the staff workspace and demo
-guest check-in links. Use `DEVELOPMENT_STATUS.md` for milestone-level status
-and this report for the final handoff.
+<http://localhost:3000>. The root page is the customer-facing booking website;
+staff tools are reachable from the dashboard, and guest self check-in remains at
+`/check-in`. Use `DEVELOPMENT_STATUS.md` for milestone-level status and this
+report for the final handoff.
+
+## Q. Public booking website milestone
+
+### Q.1 Customer routes and shell
+
+The new `(public)` route group owns `/`, `/properties`, `/properties/[slug]`,
+`/search`, `/book/[roomId]`, and `/booking/confirmation/[token]`. It composes a
+dedicated `PublicShell` with the existing brand, custom typography, and design
+tokens. The guest self check-in portal at `/check-in` and the staff workspace
+under `/admin` are unchanged in purpose. Staff property routes moved from
+`/properties` to `/admin/properties` to resolve the URL collision.
+
+The storefront uses property artwork placeholders derived from each property's
+accent colour. No real photography was added, as requested.
+
+### Q.2 Domain and state model
+
+The mock domain now distinguishes:
+
+- `RoomType`: sellable room configuration, capacity, base rate, amenities, and
+  descriptive metadata.
+- `Room`: a physical room assigned at confirmation.
+- `BookingHold`: a time-bound inventory reservation created before payment.
+- `BookingAttempt`: guest details, selected dates, payment option, pricing
+  snapshot, and lifecycle for one checkout session.
+- `PaymentTransaction`: immutable charge/refund records independent of the
+  reservation payment summary.
+- `ReservationLifecycleStatus` and `PaymentState`: separate reservation and
+  payment lifecycles.
+- `RoomBlock`: date-based maintenance/owner blocks.
+- Pricing, payment, and deposit snapshots stored on confirmed reservations.
+
+All new records live in the existing `AppData` shape and reducer. There is no
+parallel reservation store, so public bookings appear immediately in staff
+reservations, calendar, payment ledger, and transaction list.
+
+### Q.3 Availability, pricing, and holds
+
+`services/booking/availability.ts` is the single availability source. It uses
+half-open date overlap (`checkIn < otherCheckOut && otherCheckIn < checkOut`) so
+a departure day is free for the next arrival. It accounts for confirmed and
+active reservations, active holds, date blocks, room capacity, cancellation,
+expiration, and party size. Holds are persisted with `expiresAt` and revalidated
+at every availability and payment operation; a coarse browser clock updates the
+UI while mutations still compare real timestamps.
+
+`services/booking/pricing.ts` computes nights, subtotal, tax, total, configured
+deposit (percentage or fixed), due-now, and remaining balance. Confirmed
+reservations keep the captured snapshot even if settings change later.
+
+### Q.4 Checkout and simulated payment
+
+Checkout collects the lead guest, optional additional guests, requests, payment
+option, and payment method. Submitting guest details creates an attempt and a
+hold, then shows a persisted countdown. `services/booking/payment.ts` defines
+the payment-provider boundary and a simulated implementation with success,
+failure, and cancellation outcomes.
+
+The reducer's `booking/confirm` action is idempotent and rechecks hold validity
+and physical-room availability inside the state transition. A reservation,
+guest, payment, and successful transaction are written together only after
+successful payment. Failures and cancellations write a failed/cancelled
+transaction and release the hold without creating a reservation. Refresh
+resumes the same pending attempt; duplicate clicks are blocked in the UI and by
+the state guards.
+
+Successful confirmation generates a unique `MTL-#####` booking reference, a
+guest portal token, and a confirmation token, and assigns a physical room. The
+confirmation page shows the property contact, assigned room, pricing and payment
+snapshots, remaining balance, cancellation policy, and guest portal link.
+
+### Q.5 Settings and staff integration
+
+`/settings` now configures deposit policy/value, hold minutes, tax rate, and the
+cancellation policy. Staff see the new lifecycle badge, confirmation link,
+pricing snapshot, special requests, additional guests, and remaining balance in
+reservation details. Payments include the new records and a charge/refund
+transaction ledger; admin refunds append refund transactions while preserving
+the existing balance recalculation rules.
+
+### Q.6 Acceptance coverage
+
+`tests/acceptance/public.spec.ts` covers public browsing, property detail,
+availability search, date blocks, successful payment and confirmation, admin
+integration, failed payment, cancelled payment, hold expiry, refresh resume,
+responsive overflow, console errors, and screenshots in both desktop and mobile
+projects. `ui.spec.ts` now includes the public routes in its overflow and
+console-error sweeps. The calendar acceptance test now derives the current
+month instead of hardcoding November 2026.
+
+Screenshots were generated under `artifacts/screenshots/` and visually
+inspected. The only visual-review caveat is that full-page screenshots with
+sticky headers are scroll-position sensitive; the helper now scrolls to the top
+before capture to keep the header in place.

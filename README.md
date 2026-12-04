@@ -1,9 +1,10 @@
 # Movietelle
 
-Movietelle is a short-term rental operations platform centered on digital guest
-self check-in and self check-out. This repository contains a Next.js frontend
-prototype and an Express + TypeScript server scaffold. The backend is **not**
-implemented yet; all current data and workflows are simulated locally.
+Movietelle is a short-term rental operations platform centered on a public
+booking website, digital guest self check-in, and staff operations. This
+repository contains a Next.js frontend prototype and an Express + TypeScript
+server scaffold. The backend is **not** implemented yet; all current data,
+bookings, payments, and workflows are simulated locally.
 
 ## Workspaces
 
@@ -25,8 +26,9 @@ npm run dev
 npm run dev:client
 ```
 
-Open <http://localhost:3000>. The root page links to the staff workspace and
-to demo guest check-in links.
+Open <http://localhost:3000>. The root page is the customer-facing booking
+website; staff tools live under the dashboard and guest self check-in remains at
+`/check-in`.
 
 ## Root scripts
 
@@ -43,29 +45,34 @@ to demo guest check-in links.
 ```text
 client/
 ├── app/
+│   ├── (public)/                # Public booking website (`/`, properties, search, checkout)
+│   ├── (guest)/                 # Guest self check-in and check-out portal
 │   ├── (admin)/                 # Staff routes + admin shell layout
-│   ├── (guest)/                 # Public routes (including `/`) + guest shell
 │   ├── globals.css              # Tailwind v4 theme + global styles
 │   └── layout.tsx               # Root layout and providers
 ├── components/
 │   ├── layout/
 │   │   ├── admin/               # Sidebar, nav, header, menu, switcher, mobile
+│   │   ├── public/              # Public header, content, footer
 │   │   ├── guest/               # Header, content, footer
 │   │   └── ...                  # Search, page header, brand, nav config
 │   ├── providers/               # Toast, mock data, property filter, today
+│   ├── public/                  # Booking search, property cards, checkout, confirmation
 │   ├── ui/                      # Custom UI primitives (no component library)
 │   └── ...                      # Feature-specific components
+├── hooks/                       # Today, pagination, hold countdown
 ├── lib/                         # Formatting, dates, class utilities
 ├── services/
+│   ├── booking/                 # Availability, pricing, holds/attempts, payment boundary
 │   ├── contracts.ts             # Future Express API contract
 │   └── mock/                    # Seed data, simulated API, state reducer
 ├── types/domain.ts              # Domain interfaces
 ```
 
 All pages are Server Components; interactivity lives in imported Client
-Components. Every public route, including `/`, inherits one `GuestShell`, and
-every staff route inherits one `AdminShell`. `PageHeader` is the shared heading
-for staff views.
+Components. The public booking website uses one `PublicShell`, the guest portal
+uses `GuestShell`, and staff routes use `AdminShell`. `PageHeader` is the shared
+heading for staff views.
 
 All reusable UI components (buttons, inputs, dialogs, drawers, tables, tabs,
 badges, toasts, tooltips, form controls, `StatCard`, and `Skeleton`/
@@ -107,9 +114,37 @@ consistent 4px spacing rhythm.
   Next.js 16 Cache Components rejects `new Date()` during prerendering.
 - Registration completion never marks a guest as checked in. Arrival
   confirmation, check-in activation, and check-out are separate staff actions.
+- Public checkout is simulated. A `BookingAttempt` and temporary `BookingHold`
+  are created before payment; a real `Reservation` is written only after the
+  simulated payment succeeds. Failed or cancelled payments release the hold and
+  leave no reservation.
+- Public availability is calculated from overlapping confirmed reservations,
+  active holds, and date-based room blocks. Room status and booking lifecycle
+  are separate concepts.
+- New public bookings, payments, and refund transactions flow through the same
+  mock reducer and appear in the staff reservations, calendar, and payments
+  views. There is no second reservation store.
 - Static property QR codes initiate booking lookup; they do not grant access.
 - `autoReleaseAccess` is a saved preference only; release always requires staff
   confirmation in this prototype.
+
+## Public booking workflows
+
+- `/` is the customer-facing landing page with property highlights and a
+  date/party availability search.
+- `/properties` and `/properties/[slug]` browse the collection, room types,
+  amenities, house rules, and property contact details.
+- `/search` compares room types for the selected dates and party size, including
+  capacity, nightly rate, taxes, deposit, and availability.
+- `/book/[roomId]` collects guest details, payment option, and a simulated
+  payment method. It shows a persisted hold countdown and supports successful,
+  failed, cancelled, and refreshed payment attempts without duplicate bookings.
+- `/booking/confirmation/[token]` shows the booking reference, assigned physical
+  room, pricing/payment snapshots, remaining balance, cancellation policy, and
+  the private guest portal link.
+- Deposit policy, hold duration, tax rate, and cancellation policy are editable
+  in `/settings`; confirmed reservations keep the snapshot captured at booking
+  time.
 
 ## Guest workflows
 
@@ -133,13 +168,13 @@ consistent 4px spacing rhythm.
   paths.
 - `/admin/check-out` tracks departures and records staff-confirmed check-outs.
 - `/calendar` shows occupancy, movement markers, and room conflicts.
-- `/properties` and `/properties/[propertyId]` manage property details and
-  release conditions.
+- `/admin/properties` and `/admin/properties/[propertyId]` manage property
+  details and release conditions.
 - `/rooms` tracks room readiness and supports status changes.
 - `/guests` filters guest profiles by identity status and stay history, and
   edits contact metadata without exposing documents.
 - `/payments` filters records by status and method, edits amounts and refunds,
-  and recalculates reservation balances in mock state.
+  recalculates reservation balances, and shows charge/refund transactions.
 - `/settings` saves local workspace preferences, supports form reset, and offers
   a confirmed restore of the seed dataset.
 - Property scoping in the header applies across the staff views.
@@ -148,6 +183,8 @@ consistent 4px spacing rhythm.
 
 - No authentication, authorization, or server-side validation.
 - No real file uploads, payment processing, smart locks, or email/SMS delivery.
+- Payment methods and outcomes are simulated; no card details are collected.
+- Property photos are styled placeholders until real imagery is approved.
 - Identification files are represented by filename metadata only.
 - The Express server is a scaffold and is not used by the frontend yet.
 

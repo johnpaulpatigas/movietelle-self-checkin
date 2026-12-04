@@ -1,32 +1,25 @@
 # Development status
 
-Last updated: 29 November 2026 — production browser acceptance complete
+Last updated: 4 December 2026 — public booking website complete
 
 ## Current state
 
-The earlier refinement milestones (1–6) are complete and committed. This
-follow-up milestone added production-mode browser acceptance testing against
-the built Next.js server on `http://localhost:3100`. The fixes, acceptance
-suite, and Playwright setup are committed in grouped Conventional Commits; the
-working tree is clean and nothing was pushed.
+The earlier refinement and acceptance milestones (1–7) are complete and
+committed. This milestone adds the customer-facing booking website on top of the
+existing staff and guest portals, with simulated holds, payments, confirmation,
+and staff-side integration through the same mock state.
 
 Final verification:
 
-- Playwright acceptance suite: **74 passed, 0 failed** (37 desktop + 37 mobile)
+- Playwright acceptance suite: **98 passed, 0 failed** (49 desktop + 49 mobile)
 - `npm run typecheck --workspace=@movietelle/client` — pass
 - `npm run lint` — pass for client and server
-- `npm run build --workspace=@movietelle/client` — pass, 20 routes
-- `npm run format:check` — fails only on two files outside tracked work:
-  `tests/example.spec.ts` (pre-existing ignored Playwright example) and
-  `artifacts/test-results/.last-run.json` (generated output). All committed
-  files were formatted with Biome and produce no format errors.
+- `npm run build --workspace=@movietelle/client` — pass, 25 routes
+- `npm run format:check` — fails only on pre-existing ignored/generated files
+  outside tracked work
 
-This was a frontend-only refinement and acceptance pass. The Express workspace
-stays a scaffold and no new runtime dependencies were added; Playwright was
-already installed locally. Earlier milestone notes that say browser tooling was
-unavailable describe that prior phase only — browser acceptance is recorded in
-Milestone 7 below. The detailed handoff is in `DEVELOPMENT_REPORT.md` (sections
-A–P, with the new acceptance sections in N).
+This remains frontend-only. The Express workspace stays a scaffold and no real
+payments, images, auth, or email delivery are included.
 
 ## Milestone 0 — repository audit (complete)
 
@@ -213,6 +206,42 @@ Verification: final fresh production run passed 74/74 tests in 53.1 s. Typecheck
 lint, and production build pass. The `format:check` caveats are documented under
 Current state and section N of the report.
 
+## Milestone 8 — public booking website (complete)
+
+- Moved the staff property views from `/properties` to `/admin/properties` so the
+  required public `/properties` route could exist without breaking admin links,
+  navigation, global search, or acceptance coverage.
+- Added a distinct `(public)` route group and `PublicShell` alongside the
+  existing admin shell and guest portal shell. The landing page, property
+  listing/detail, availability search, checkout, and confirmation all share the
+  public navigation, footer, cards, pricing, and state components.
+- Added room types separate from physical rooms, property slugs, date-based room
+  blocks, booking holds, booking attempts, pricing/payment snapshots, lifecycle
+  and payment states, and charge/refund transaction records.
+- Centralized availability in `services/booking/availability.ts` with
+  half-open overlap logic across confirmed reservations, active holds, date
+  blocks, capacity, and cancellation/expiration. Pricing and deposits are
+  centralized in `services/booking/pricing.ts`; the simulated payment provider
+  boundary lives in `services/booking/payment.ts`.
+- Checkout creates a hold and attempt first, shows a persisted countdown, and
+  writes the reservation only after simulated payment succeeds. Failures,
+  cancellations, expired holds, refreshes, and duplicate submissions are guarded
+  in both the UI and reducer.
+- Successful bookings receive a unique booking reference, guest portal token,
+  confirmation token, assigned physical room, and pricing/payment snapshot. They
+  appear in staff reservations, calendar, payments, and the transaction ledger,
+  with the remaining balance shown throughout.
+- Added `/settings` controls for deposit type/value, hold minutes, tax rate, and
+  cancellation policy. Confirmed reservations retain their original snapshots.
+- Extended the production acceptance suite with public browsing, search,
+  booking, payment success/failure/cancel, hold expiry, refresh resume, admin
+  integration, blocked-date availability, responsive overflow, and screenshot
+  coverage.
+
+Verification: typecheck, lint, production build, and the full Playwright
+acceptance suite pass. New screenshots are in `artifacts/screenshots/` and were
+visually inspected during this milestone.
+
 ## Milestone index (all complete)
 
 1. `docs: audit frontend architecture for refinement` — full repository audit.
@@ -231,6 +260,9 @@ Current state and section N of the report.
 8. `test(acceptance): verify production guest and admin workflows` — browser
    suite and A–P report/status updates; fixes were committed in three preceding
    `fix(...)` commits.
+9. `feat(public): add public booking website` — public shell/pages, room types,
+   availability, holds, simulated checkout, confirmation, admin integration,
+   settings, tests, and documentation (committed as atomic milestones).
 
 ## Preserved business rules
 
@@ -249,15 +281,15 @@ Current state and section N of the report.
 
 | Check                                                    | Result                                             |
 | -------------------------------------------------------- | -------------------------------------------------- |
-| `npx playwright test -c playwright.acceptance.config.ts` | pass — 74 tests (37 desktop + 37 mobile), 0 failed |
+| `npx playwright test -c playwright.acceptance.config.ts` | pass — 98 tests (49 desktop + 49 mobile), 0 failed |
 | `npm run typecheck --workspace=@movietelle/client`       | pass — strict TypeScript                           |
 | `npm run lint`                                           | pass — client and server                           |
-| `npm run build --workspace=@movietelle/client`           | pass — 20 routes                                   |
+| `npm run build --workspace=@movietelle/client`           | pass — 25 routes                                   |
 | `npm run format:check`                                   | limited — 2 ignored/generated files fail           |
 | Production HTTP smoke check                              | pass — all sampled routes HTTP 200                 |
 
-Browser automation was available for this milestone, but screenshot visual
-inspection was not. Verification is therefore based on DOM/ARIA assertions,
+Browser automation was available for this milestone, and the public website
+screenshots were visually inspected. Verification combines DOM/ARIA assertions,
 computed-layout overflow checks, persisted-state assertions, console monitoring,
-and build output. Visual appearance and assistive-technology behavior remain
-unverified and are reported as limitations, not as passed checks.
+build output, and screenshot review. Formal assistive-technology testing remains
+a reported limitation.
