@@ -61,3 +61,22 @@ export function CardBody({
 }) {
   return <div className={cn("p-5", className)}>{children}</div>;
 }
+
+export function CardFooter({
+  className,
+  children,
+}: {
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex flex-wrap items-center justify-end gap-2 border-t border-line px-5 py-4",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
