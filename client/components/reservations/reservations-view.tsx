@@ -367,6 +367,17 @@ export function ReservationsView({
               >
                 Guest view <ExternalLink className="size-3.5" aria-hidden />
               </Link>
+              {selected.reservation.confirmationToken ? (
+                <Link
+                  href={`/booking/confirmation/${selected.reservation.confirmationToken}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={buttonStyles({ size: "sm" })}
+                >
+                  Confirmation
+                  <ExternalLink className="size-3.5" aria-hidden />
+                </Link>
+              ) : null}
               {!["cancelled", "checked_out", "expired"].includes(
                 selected.reservation.operationalStatus,
               ) ? (
@@ -386,6 +397,7 @@ export function ReservationsView({
           <div className="space-y-5">
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge status={selected.reservation.operationalStatus} />
+              <StatusBadge status={selected.reservation.lifecycleStatus} />
               <Badge tone="primary">
                 Registration:{" "}
                 {selected.reservation.registrationStatus.replaceAll("_", " ")}
@@ -487,13 +499,42 @@ export function ReservationsView({
                 value={humanize(selected.reservation.registrationStatus)}
               />
               <DetailLine
-                label="Submitted"
-                value={
-                  selected.registration?.submittedAt
-                    ? formatDateTime(selected.registration.submittedAt)
-                    : "—"
-                }
+                label="Lifecycle"
+                value={humanize(selected.reservation.lifecycleStatus)}
               />
+              {selected.reservation.pricingSnapshot ? (
+                <DetailLine
+                  label="Pricing snapshot"
+                  value={`${selected.reservation.pricingSnapshot.nights} nights · ${formatCurrency(selected.reservation.pricingSnapshot.total)} total · ${formatCurrency(selected.reservation.pricingSnapshot.dueNow)} due now`}
+                />
+              ) : null}
+              {selected.reservation.confirmationToken ? (
+                <DetailLine
+                  label="Confirmation"
+                  value={
+                    <Link
+                      href={`/booking/confirmation/${selected.reservation.confirmationToken}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary hover:underline"
+                    >
+                      Open customer view
+                    </Link>
+                  }
+                />
+              ) : null}
+              {selected.reservation.additionalGuests.length ? (
+                <DetailLine
+                  label="Additional guests"
+                  value={selected.reservation.additionalGuests.join(", ")}
+                />
+              ) : null}
+              {selected.reservation.specialRequests ? (
+                <DetailLine
+                  label="Special requests"
+                  value={selected.reservation.specialRequests}
+                />
+              ) : null}
             </section>
 
             <section className="rounded-card border border-line p-4">

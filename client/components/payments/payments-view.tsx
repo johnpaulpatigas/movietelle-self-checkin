@@ -33,7 +33,7 @@ import { StatCard } from "@/components/ui/stat-card";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { formatDateTime } from "@/lib/dates";
-import { formatCurrency } from "@/lib/format";
+import { formatCurrency, humanize } from "@/lib/format";
 import {
   buildPaymentLedger,
   type PaymentLedgerEntry,
@@ -575,6 +575,72 @@ export function PaymentsView() {
             icon={<Search className="size-4" aria-hidden />}
             title="No payments found"
             description="Adjust the status, method, search term, or property scope."
+          />
+        )}
+      </Card>
+
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+          <div>
+            <p className="text-sm font-semibold text-ink">
+              Payment transactions
+            </p>
+            <p className="text-[11px] text-muted">
+              Immutable charge and refund records created by bookings and staff
+              refunds.
+            </p>
+          </div>
+          <Badge tone="neutral">
+            {data.paymentTransactions.length} records
+          </Badge>
+        </div>
+        {data.paymentTransactions.length ? (
+          <ul className="divide-y divide-line">
+            {data.paymentTransactions
+              .toSorted((first, second) =>
+                second.createdAt.localeCompare(first.createdAt),
+              )
+              .slice(0, 6)
+              .map((transaction) => {
+                const reservation = data.reservations.find(
+                  (item) => item.id === transaction.reservationId,
+                );
+                return (
+                  <li
+                    key={transaction.id}
+                    className="flex flex-wrap items-center gap-3 px-4 py-3 text-xs"
+                  >
+                    <Badge
+                      tone={transaction.kind === "refund" ? "warning" : "info"}
+                    >
+                      {transaction.kind === "refund" ? "Refund" : "Charge"}
+                    </Badge>
+                    <span className="font-medium text-ink">
+                      {formatCurrency(transaction.amount)}
+                    </span>
+                    <span className="text-muted">
+                      {transaction.method} · {transaction.reference}
+                    </span>
+                    {reservation ? (
+                      <span className="font-mono text-[11px] text-muted">
+                        {reservation.code}
+                      </span>
+                    ) : null}
+                    <span className="text-muted">
+                      {humanize(transaction.state)}
+                    </span>
+                    <span className="ml-auto text-[11px] text-muted">
+                      {formatDateTime(transaction.createdAt)}
+                    </span>
+                  </li>
+                );
+              })}
+          </ul>
+        ) : (
+          <EmptyState
+            icon={<Receipt className="size-4" aria-hidden />}
+            title="No transactions yet"
+            description="Successful public bookings and recorded refunds will appear here."
           />
         )}
       </Card>
