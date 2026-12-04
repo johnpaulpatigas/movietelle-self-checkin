@@ -25,6 +25,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SearchInput } from "@/components/ui/input";
@@ -602,40 +603,24 @@ export function ReservationsView({
         ) : null}
       </Dialog>
 
-      <Dialog
+      <ConfirmationDialog
         open={confirmCancel}
         onClose={() => setConfirmCancel(false)}
         title="Cancel this reservation?"
         description="This is a prototype action. No payment refund is processed."
-        size="sm"
-        footer={
-          <>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setConfirmCancel(false)}
-            >
-              Keep booking
-            </Button>
-            <Button
-              variant="danger"
-              size="sm"
-              onClick={() => {
-                if (!selected) {
-                  return;
-                }
-                cancelReservation(selected.reservation.id);
-                setConfirmCancel(false);
-                setSelectedId(null);
-                toast.success("Reservation cancelled", {
-                  description: `${selected.reservation.code} is now marked cancelled.`,
-                });
-              }}
-            >
-              Cancel booking
-            </Button>
-          </>
-        }
+        confirmLabel="Cancel booking"
+        cancelLabel="Keep booking"
+        onConfirm={() => {
+          if (!selected) {
+            return;
+          }
+          cancelReservation(selected.reservation.id);
+          setConfirmCancel(false);
+          setSelectedId(null);
+          toast.success("Reservation cancelled", {
+            description: `${selected.reservation.code} is now marked cancelled.`,
+          });
+        }}
       >
         <div className="flex items-start gap-2.5 rounded-control border border-danger/20 bg-danger/8 p-3.5">
           <CircleAlert
@@ -647,7 +632,7 @@ export function ReservationsView({
             operations. Guest access details will no longer be shareable.
           </p>
         </div>
-      </Dialog>
+      </ConfirmationDialog>
     </div>
   );
 }

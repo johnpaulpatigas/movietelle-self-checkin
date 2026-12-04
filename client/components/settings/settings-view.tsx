@@ -19,7 +19,7 @@ import { useMockData } from "@/components/providers/mock-data-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog } from "@/components/ui/dialog";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Field } from "@/components/ui/field";
 import { Switch } from "@/components/ui/form-controls";
 import { Input, Select, Textarea } from "@/components/ui/input";
@@ -469,32 +469,20 @@ export function SettingsView() {
         </CardBody>
       </Card>
 
-      <Dialog
+      <ConfirmationDialog
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}
+        onConfirm={restoreDemoData}
         title="Restore demo data?"
         description="This clears local prototype changes on this device."
-        footer={
-          <>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setConfirmOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button variant="danger" size="sm" onClick={restoreDemoData}>
-              Restore data
-            </Button>
-          </>
-        }
+        confirmLabel="Restore data"
       >
         <p className="text-sm leading-6 text-muted">
           All edited reservations, guest profiles, room statuses, payment
           records, and settings will return to their seeded values. This action
           only affects the local prototype.
         </p>
-      </Dialog>
+      </ConfirmationDialog>
     </div>
   );
 }

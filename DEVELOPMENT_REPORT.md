@@ -37,30 +37,30 @@ runtime dependencies.
 
 Delivered routes:
 
-| Route                              | Purpose                                                 |
-| ---------------------------------- | ------------------------------------------------------- |
-| `/`                                | Public booking landing page and availability search     |
-| `/properties`                      | Public property collection                              |
-| `/properties/[slug]`               | Public property detail, room types, rules, and contact  |
-| `/search`                          | Availability search results with pricing                |
-| `/book/[roomId]`                   | Guest details, hold, and simulated checkout             |
-| `/booking/confirmation/[token]`    | Booking confirmation, snapshots, and guest portal link  |
-| `/check-in`                        | Guest booking-token and email lookup                    |
-| `/check-in/[token]`                | Five-step registration with save/resume                 |
-| `/check-out`                       | Guest departure lookup                                  |
-| `/check-out/[token]`               | Departure checklist and confirmation                    |
-| `/qr/[propertyId]`                 | Static property QR landing page                         |
-| `/dashboard`                       | Operational overview                                    |
-| `/reservations`                    | Reservation list, filters, details, cancellation        |
-| `/admin/check-in`                  | Registration review and arrival desk                    |
-| `/admin/check-out`                 | Departure desk and staff completion                     |
-| `/calendar`                        | Occupancy calendar and conflict detection               |
-| `/admin/properties`                | Property cards and portfolio access                     |
-| `/admin/properties/[propertyId]`   | Property details, rules, release conditions             |
-| `/rooms`                           | Room readiness, filters, and status changes             |
-| `/guests`                          | Guest directory, profiles, and contact edits            |
-| `/payments`                        | Payment ledger, refunds, balances, transaction ledger   |
-| `/settings`                        | Workspace, booking, deposit, and demo-data settings     |
+| Route                            | Purpose                                                |
+| -------------------------------- | ------------------------------------------------------ |
+| `/`                              | Public booking landing page and availability search    |
+| `/properties`                    | Public property collection                             |
+| `/properties/[slug]`             | Public property detail, room types, rules, and contact |
+| `/search`                        | Availability search results with pricing               |
+| `/book/[roomId]`                 | Guest details, hold, and simulated checkout            |
+| `/booking/confirmation/[token]`  | Booking confirmation, snapshots, and guest portal link |
+| `/check-in`                      | Guest booking-token and email lookup                   |
+| `/check-in/[token]`              | Five-step registration with save/resume                |
+| `/check-out`                     | Guest departure lookup                                 |
+| `/check-out/[token]`             | Departure checklist and confirmation                   |
+| `/qr/[propertyId]`               | Static property QR landing page                        |
+| `/dashboard`                     | Operational overview                                   |
+| `/reservations`                  | Reservation list, filters, details, cancellation       |
+| `/admin/check-in`                | Registration review and arrival desk                   |
+| `/admin/check-out`               | Departure desk and staff completion                    |
+| `/calendar`                      | Occupancy calendar and conflict detection              |
+| `/admin/properties`              | Property cards and portfolio access                    |
+| `/admin/properties/[propertyId]` | Property details, rules, release conditions            |
+| `/rooms`                         | Room readiness, filters, and status changes            |
+| `/guests`                        | Guest directory, profiles, and contact edits           |
+| `/payments`                      | Payment ledger, refunds, balances, transaction ledger  |
+| `/settings`                      | Workspace, booking, deposit, and demo-data settings    |
 
 Staff property management now lives under `/admin/properties` so the required
 public `/properties` route can coexist with it. Guest registration and arrival
@@ -353,13 +353,13 @@ in this environment, so visual appearance remains unverified.
 
 ### N.1 Commands and results
 
-| Command                                                  | Result                                                     |
-| -------------------------------------------------------- | ---------------------------------------------------------- |
-| `npm run build --workspace=@movietelle/client`           | pass — 25 routes, Cache Components enabled                 |
-| `npx playwright test -c playwright.acceptance.config.ts` | pass — 98 tests, 0 failed (49 desktop + 49 mobile)         |
-| `npm run typecheck --workspace=@movietelle/client`       | pass — strict TypeScript                                   |
-| `npm run lint`                                           | pass — client and server workspaces                        |
-| `npm run format:check`                                   | limited — see below                                        |
+| Command                                                  | Result                                             |
+| -------------------------------------------------------- | -------------------------------------------------- |
+| `npm run build --workspace=@movietelle/client`           | pass — 25 routes, Cache Components enabled         |
+| `npx playwright test -c playwright.acceptance.config.ts` | pass — 98 tests, 0 failed (49 desktop + 49 mobile) |
+| `npm run typecheck --workspace=@movietelle/client`       | pass — strict TypeScript                           |
+| `npm run lint`                                           | pass — client and server workspaces                |
+| `npm run format:check`                                   | limited — see below                                |
 
 `format:check` reports two files outside tracked work:
 `tests/example.spec.ts` is a pre-existing ignored Playwright example, and
@@ -392,14 +392,14 @@ The suite runs against `next start` on `http://localhost:3100`, not a dev
 server. It uses Playwright's Chromium at 1440×900 (desktop) and 390×844 with
 touch/mobile flags, with `en-PH` locale and `Asia/Manila` timezone.
 
-| Area          | Coverage                                                                                                                                                                                                                                                                                                                                    | Final result    |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| Guest portal  | Lookup validation, keyboard submit, whitespace trimming, uppercase tokens, invalid/expired/cancelled tokens, five-step registration with validation and draft resume/isolation/malformed-draft recovery, QR landing, check-out eligibility/checklist/confirmation, duplicate and invalid check-out tokens                                   | 9/9 per project |
-| Administrator | Dashboard metrics/chart/queue, reservations search/filters/deep links/guest-link copy/cancellation, persisted guest verification, check-in lifecycle, approval release conditions, check-out completion and duplicate prevention, calendar navigation and overlap detection, settings validation/persistence, global search guest deep link | 9/9 per project |
-| Payments      | Ledger list/filter/search, mark partial paid, mark paid partial, refund and access gating, edit validation/persistence, property scoping                                                                                                                                                                                                    | 6/6 per project |
-| Public site   | Landing browse, property collection and detail, availability search and pricing, date-blocked rooms, successful payment/confirmation, admin integration, failed/cancelled payment, hold expiry, refresh resume, responsive overflow, no console errors                              | 8/8 per project |
-| Shared UI     | Dialog focus trap and Escape, dropdown Home/End, tabs arrow keys, switch `aria-checked`, mobile navigation Escape/focus trap, skip-link focus, no horizontal document overflow at 1440/768/390/320, no console errors on routed app                                                                                                         | 9/9 per project |
-| Routed app    | `/`, `/properties`, `/properties/[slug]`, `/search`, `/dashboard`, `/reservations`, `/admin/check-in`, `/admin/check-out`, `/calendar`, `/admin/properties`, `/rooms`, `/guests`, `/payments`, `/settings`, `/check-in`, `/check-in/[token]`, `/check-out`, `/check-out/[token]`, `/qr/[propertyId]`, plus property detail and reservation deep links                            | all 98 tests    |
+| Area          | Coverage                                                                                                                                                                                                                                                                                                                                              | Final result    |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| Guest portal  | Lookup validation, keyboard submit, whitespace trimming, uppercase tokens, invalid/expired/cancelled tokens, five-step registration with validation and draft resume/isolation/malformed-draft recovery, QR landing, check-out eligibility/checklist/confirmation, duplicate and invalid check-out tokens                                             | 9/9 per project |
+| Administrator | Dashboard metrics/chart/queue, reservations search/filters/deep links/guest-link copy/cancellation, persisted guest verification, check-in lifecycle, approval release conditions, check-out completion and duplicate prevention, calendar navigation and overlap detection, settings validation/persistence, global search guest deep link           | 9/9 per project |
+| Payments      | Ledger list/filter/search, mark partial paid, mark paid partial, refund and access gating, edit validation/persistence, property scoping                                                                                                                                                                                                              | 6/6 per project |
+| Public site   | Landing browse, property collection and detail, availability search and pricing, date-blocked rooms, successful payment/confirmation, admin integration, failed/cancelled payment, hold expiry, refresh resume, responsive overflow, no console errors                                                                                                | 8/8 per project |
+| Shared UI     | Dialog focus trap and Escape, dropdown Home/End, tabs arrow keys, switch `aria-checked`, mobile navigation Escape/focus trap, skip-link focus, no horizontal document overflow at 1440/768/390/320, no console errors on routed app                                                                                                                   | 9/9 per project |
+| Routed app    | `/`, `/properties`, `/properties/[slug]`, `/search`, `/dashboard`, `/reservations`, `/admin/check-in`, `/admin/check-out`, `/calendar`, `/admin/properties`, `/rooms`, `/guests`, `/payments`, `/settings`, `/check-in`, `/check-in/[token]`, `/check-out`, `/check-out/[token]`, `/qr/[propertyId]`, plus property detail and reservation deep links | all 98 tests    |
 
 Screenshots were written to `artifacts/screenshots/` (exploratory route,
 workflow, dialog, property-scoped, public booking, and viewport captures).
