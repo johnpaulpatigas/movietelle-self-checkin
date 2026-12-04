@@ -194,7 +194,7 @@ export function PropertiesView() {
 
                     <div className="mt-5 flex flex-wrap gap-2">
                       <Link
-                        href={`/properties/${property.id}`}
+                        href={`/admin/properties/${property.id}`}
                         className={buttonStyles({
                           variant: "primary",
                           size: "sm",

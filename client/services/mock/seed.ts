@@ -21,6 +21,7 @@ function at(dayOffset: number, hour: number, minute = 0): string {
 const properties: Property[] = [
   {
     id: "prop-bgc",
+    slug: "the-fern-residences",
     name: "The Fern Residences",
     city: "Taguig",
     province: "Metro Manila",
@@ -71,6 +72,7 @@ const properties: Property[] = [
   },
   {
     id: "prop-makati",
+    slug: "san-lorenzo-suites",
     name: "San Lorenzo Suites",
     city: "Makati",
     province: "Metro Manila",
@@ -113,6 +115,7 @@ const properties: Property[] = [
   },
   {
     id: "prop-siargao",
+    slug: "salt-and-sail-house",
     name: "Salt & Sail House",
     city: "General Luna",
     province: "Surigao del Norte",
@@ -155,6 +158,7 @@ const properties: Property[] = [
   },
   {
     id: "prop-baguio",
+    slug: "pine-terrace",
     name: "Pine Terrace",
     city: "Baguio",
     province: "Benguet",

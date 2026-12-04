@@ -39,7 +39,7 @@ export const adminNavSections: NavSection[] = [
   {
     label: "Portfolio",
     items: [
-      { href: "/properties", label: "Properties", icon: Building2 },
+      { href: "/admin/properties", label: "Properties", icon: Building2 },
       { href: "/rooms", label: "Rooms", icon: BedDouble },
       { href: "/guests", label: "Guests", icon: Users },
       { href: "/payments", label: "Payments", icon: CreditCard },

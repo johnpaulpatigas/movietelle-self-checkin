@@ -45,7 +45,7 @@ export function PropertyDetailView({ propertyId }: { propertyId: string }) {
           description="This property may have been removed from the prototype dataset."
           action={
             <Link
-              href="/properties"
+              href="/admin/properties"
               className={buttonStyles({ variant: "primary", size: "sm" })}
             >
               Back to properties
@@ -68,7 +68,7 @@ export function PropertyDetailView({ propertyId }: { propertyId: string }) {
   return (
     <div className="flex flex-col gap-6">
       <Link
-        href="/properties"
+        href="/admin/properties"
         className="inline-flex items-center gap-1.5 text-xs font-medium text-muted transition-colors hover:text-primary"
       >
         <ArrowLeft className="size-3.5" aria-hidden />

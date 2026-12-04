@@ -348,7 +348,7 @@ export function RoomsView() {
         description="Track readiness, nightly rates, and occupancy status across every unit."
         actions={
           <Link
-            href="/properties"
+            href="/admin/properties"
             className={buttonStyles({ size: "sm", className: "text-xs" })}
           >
             <Building2 className="size-3.5" aria-hidden />

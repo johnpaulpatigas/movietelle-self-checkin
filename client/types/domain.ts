@@ -54,6 +54,7 @@ export interface ReleaseConditions {
 
 export interface Property {
   id: string;
+  slug: string;
   name: string;
   city: string;
   province: string;

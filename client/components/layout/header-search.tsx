@@ -79,7 +79,7 @@ export function HeaderSearch() {
           icon: <BedDouble className="size-4 text-muted" aria-hidden />,
           title: property.name,
           subtitle: `${property.city}, ${property.province}`,
-          href: `/properties/${property.id}`,
+          href: `/admin/properties/${property.id}`,
         })),
     ];
   }, [data, query]);

@@ -12,7 +12,7 @@ const ADMIN_ROUTES = [
   "/admin/check-in",
   "/admin/check-out",
   "/calendar",
-  "/properties",
+  "/admin/properties",
   "/rooms",
   "/guests",
   "/payments",
