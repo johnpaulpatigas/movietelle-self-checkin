@@ -56,6 +56,42 @@ function now(): string {
   return new Date().toISOString();
 }
 
+/**
+ * Stored prototype data can predate newer domain fields. Merge it over a fresh
+ * seed so public booking pages never receive undefined collections.
+ */
+function normalizeStoredData(parsed: AppData): AppData {
+  const seed = createSeedData();
+  return {
+    ...seed,
+    ...parsed,
+    properties: parsed.properties.map((property) => {
+      const seeded = seed.properties.find((item) => item.id === property.id);
+      return {
+        ...seeded,
+        ...property,
+        slug: property.slug ?? seeded?.slug ?? property.id,
+      };
+    }),
+    roomTypes:
+      Array.isArray(parsed.roomTypes) && parsed.roomTypes.length
+        ? parsed.roomTypes
+        : seed.roomTypes,
+    rooms: parsed.rooms.map((room) => ({
+      ...room,
+      roomTypeId:
+        room.roomTypeId ??
+        seed.rooms.find((item) => item.id === room.id)?.roomTypeId ??
+        seed.roomTypes.find(
+          (type) =>
+            type.propertyId === room.propertyId && type.name === room.type,
+        )?.id ??
+        "",
+    })),
+    settings: { ...seed.settings, ...parsed.settings },
+  };
+}
+
 function activity(
   type: Activity["type"],
   title: string,
@@ -84,7 +120,7 @@ export function MockDataProvider({ children }: { children: React.ReactNode }) {
         if (stored) {
           const parsed = JSON.parse(stored) as AppData;
           if (Array.isArray(parsed.reservations) && parsed.settings) {
-            dispatch({ type: "hydrate", data: parsed });
+            dispatch({ type: "hydrate", data: normalizeStoredData(parsed) });
           }
         }
       } catch {

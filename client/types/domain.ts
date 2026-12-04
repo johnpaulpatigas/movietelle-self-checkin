@@ -72,9 +72,23 @@ export interface Property {
   releaseConditions: ReleaseConditions;
 }
 
+export interface RoomType {
+  id: string;
+  propertyId: string;
+  name: string;
+  description: string;
+  capacity: number;
+  bedConfiguration: string;
+  sizeSqm: number;
+  baseRate: number;
+  amenities: string[];
+  photos: string[];
+}
+
 export interface Room {
   id: string;
   propertyId: string;
+  roomTypeId: string;
   name: string;
   type: string;
   floor: string;
@@ -232,6 +246,7 @@ export interface AppSettings {
 
 export interface AppData {
   properties: Property[];
+  roomTypes: RoomType[];
   rooms: Room[];
   guests: Guest[];
   registrations: Registration[];

@@ -10,6 +10,7 @@ import type {
   Registration,
   Reservation,
   Room,
+  RoomType,
   StaffTask,
 } from "@/types/domain";
 
@@ -199,6 +200,7 @@ const rooms: Room[] = [
   {
     id: "room-bgc-1",
     propertyId: "prop-bgc",
+    roomTypeId: "rt-bgc-studio",
     name: "2B · Deluxe Studio",
     type: "Studio",
     floor: "2F",
@@ -213,6 +215,7 @@ const rooms: Room[] = [
   {
     id: "room-bgc-2",
     propertyId: "prop-bgc",
+    roomTypeId: "rt-bgc-onebr",
     name: "3A · One-Bedroom",
     type: "One-bedroom",
     floor: "3F",
@@ -227,6 +230,7 @@ const rooms: Room[] = [
   {
     id: "room-bgc-3",
     propertyId: "prop-bgc",
+    roomTypeId: "rt-bgc-twin",
     name: "5C · Twin Suite",
     type: "Twin",
     floor: "5F",
@@ -241,6 +245,7 @@ const rooms: Room[] = [
   {
     id: "room-makati-1",
     propertyId: "prop-makati",
+    roomTypeId: "rt-makati-studio",
     name: "Suite 604",
     type: "Studio",
     floor: "6F",
@@ -255,6 +260,7 @@ const rooms: Room[] = [
   {
     id: "room-makati-2",
     propertyId: "prop-makati",
+    roomTypeId: "rt-makati-onebr",
     name: "Suite 701",
     type: "One-bedroom",
     floor: "7F",
@@ -269,6 +275,7 @@ const rooms: Room[] = [
   {
     id: "room-makati-3",
     propertyId: "prop-makati",
+    roomTypeId: "rt-makati-studio",
     name: "Suite 402",
     type: "Studio",
     floor: "4F",
@@ -283,6 +290,7 @@ const rooms: Room[] = [
   {
     id: "room-siargao-1",
     propertyId: "prop-siargao",
+    roomTypeId: "rt-siargao-garden",
     name: "Surf Room 1",
     type: "Garden room",
     floor: "Ground",
@@ -297,6 +305,7 @@ const rooms: Room[] = [
   {
     id: "room-siargao-2",
     propertyId: "prop-siargao",
+    roomTypeId: "rt-siargao-suite",
     name: "Lanai Suite",
     type: "Suite",
     floor: "Ground",
@@ -311,6 +320,7 @@ const rooms: Room[] = [
   {
     id: "room-siargao-3",
     propertyId: "prop-siargao",
+    roomTypeId: "rt-siargao-garden",
     name: "Surf Room 2",
     type: "Garden room",
     floor: "Ground",
@@ -325,6 +335,7 @@ const rooms: Room[] = [
   {
     id: "room-baguio-1",
     propertyId: "prop-baguio",
+    roomTypeId: "rt-baguio-suite",
     name: "Pine Suite A",
     type: "Suite",
     floor: "2F",
@@ -339,6 +350,7 @@ const rooms: Room[] = [
   {
     id: "room-baguio-2",
     propertyId: "prop-baguio",
+    roomTypeId: "rt-baguio-suite",
     name: "Pine Suite B",
     type: "Suite",
     floor: "2F",
@@ -353,6 +365,7 @@ const rooms: Room[] = [
   {
     id: "room-baguio-3",
     propertyId: "prop-baguio",
+    roomTypeId: "rt-baguio-attic",
     name: "Attic Room",
     type: "Attic",
     floor: "3F",
@@ -363,6 +376,131 @@ const rooms: Room[] = [
     amenities: ["Double bed", "Mountain view"],
     readinessNote: "Blocked for owner use",
     lastInspectedAt: at(-6, 10),
+  },
+];
+
+const roomTypes: RoomType[] = [
+  {
+    id: "rt-bgc-studio",
+    propertyId: "prop-bgc",
+    name: "Deluxe Studio",
+    description:
+      "A quiet, light-filled studio with a proper kitchenette and a dedicated work desk. Ideal for a city stay of a few nights.",
+    capacity: 2,
+    bedConfiguration: "1 queen bed",
+    sizeSqm: 28,
+    baseRate: 5800,
+    amenities: ["Kitchenette", "Work desk", "Air conditioning", "Fast Wi-Fi"],
+    photos: ["Studio interior", "Kitchenette", "Work desk"],
+  },
+  {
+    id: "rt-bgc-onebr",
+    propertyId: "prop-bgc",
+    name: "One-Bedroom Suite",
+    description:
+      "A separate bedroom, a comfortable living area, and a small balcony overlooking the courtyard. Room for a third guest on the sofa bed.",
+    capacity: 3,
+    bedConfiguration: "1 king bed + sofa bed",
+    sizeSqm: 42,
+    baseRate: 8200,
+    amenities: ["Balcony", "Sofa bed", "Kitchenette", "Fast Wi-Fi"],
+    photos: ["Living area", "Bedroom", "Balcony"],
+  },
+  {
+    id: "rt-bgc-twin",
+    propertyId: "prop-bgc",
+    name: "Twin Suite",
+    description:
+      "Two single beds in a calm, practical suite — a good fit for friends or colleagues travelling together.",
+    capacity: 2,
+    bedConfiguration: "2 single beds",
+    sizeSqm: 31,
+    baseRate: 6400,
+    amenities: [
+      "Two single beds",
+      "Work desk",
+      "Air conditioning",
+      "Fast Wi-Fi",
+    ],
+    photos: ["Twin beds", "Work desk", "Bathroom"],
+  },
+  {
+    id: "rt-makati-studio",
+    propertyId: "prop-makati",
+    name: "Studio Suite",
+    description:
+      "A compact serviced suite in walkable San Lorenzo, with a queen bed, desk, and everything you need for a business trip.",
+    capacity: 2,
+    bedConfiguration: "1 queen bed",
+    sizeSqm: 24,
+    baseRate: 4900,
+    amenities: ["Work desk", "Laundry", "Elevator", "Fast Wi-Fi"],
+    photos: ["Studio", "Workspace", "Building lobby"],
+  },
+  {
+    id: "rt-makati-onebr",
+    propertyId: "prop-makati",
+    name: "One-Bedroom City Suite",
+    description:
+      "A generous one-bedroom suite with a separate living space and city views. The sofa bed accommodates a third guest.",
+    capacity: 3,
+    bedConfiguration: "1 king bed + sofa bed",
+    sizeSqm: 38,
+    baseRate: 7600,
+    amenities: ["City view", "Sofa bed", "Work desk", "Fast Wi-Fi"],
+    photos: ["Living area", "Bedroom", "City view"],
+  },
+  {
+    id: "rt-siargao-garden",
+    propertyId: "prop-siargao",
+    name: "Garden Room",
+    description:
+      "A breezy island room opening onto the garden, a short walk from the surf. Choose a queen bed or two singles.",
+    capacity: 2,
+    bedConfiguration: "1 queen bed or 2 single beds",
+    sizeSqm: 24,
+    baseRate: 4500,
+    amenities: ["Outdoor shower", "Fan", "Garden access", "Fast Wi-Fi"],
+    photos: ["Garden room", "Outdoor shower", "Garden"],
+  },
+  {
+    id: "rt-siargao-suite",
+    propertyId: "prop-siargao",
+    name: "Lanai Suite",
+    description:
+      "The largest room at Salt & Sail, with direct lanai access, a kitchen, and space for a family or a small group.",
+    capacity: 4,
+    bedConfiguration: "1 king bed + daybed",
+    sizeSqm: 46,
+    baseRate: 8900,
+    amenities: ["Lanai access", "Kitchen", "Air conditioning", "Fast Wi-Fi"],
+    photos: ["Lanai", "Living area", "Bedroom"],
+  },
+  {
+    id: "rt-baguio-suite",
+    propertyId: "prop-baguio",
+    name: "Pine Suite",
+    description:
+      "A warm hillside suite with a private balcony and mountain views, close to Session Road and Burnham Park.",
+    capacity: 3,
+    bedConfiguration: "1 queen bed",
+    sizeSqm: 35,
+    baseRate: 6200,
+    amenities: ["Balcony", "Heater", "Mountain view", "Fast Wi-Fi"],
+    photos: ["Terrace", "Bedroom", "Mountain view"],
+  },
+  {
+    id: "rt-baguio-attic",
+    propertyId: "prop-baguio",
+    name: "Attic Room",
+    description:
+      "A cosy attic room for two, tucked under the eaves with a view of the pines. Best suited to lighter luggage.",
+    capacity: 2,
+    bedConfiguration: "1 double bed",
+    sizeSqm: 20,
+    baseRate: 3900,
+    amenities: ["Mountain view", "Heater", "Fast Wi-Fi"],
+    photos: ["Attic room", "Mountain view"],
   },
 ];
 
@@ -1121,6 +1259,7 @@ const tasks: StaffTask[] = [
 export function createSeedData(): AppData {
   return {
     properties,
+    roomTypes,
     rooms,
     guests,
     registrations,
