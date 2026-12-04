@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   BellRing,
   Building2,
+  CreditCard,
   KeyRound,
   RotateCcw,
   Save,
@@ -21,7 +22,7 @@ import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Switch } from "@/components/ui/form-controls";
-import { Input } from "@/components/ui/input";
+import { Input, Select, Textarea } from "@/components/ui/input";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import type { AppData } from "@/types/domain";
@@ -48,6 +49,23 @@ const settingsSchema = z.object({
     payment: z.boolean(),
     housekeeping: z.boolean(),
   }),
+  depositPolicy: z.enum(["percentage", "fixed"]),
+  depositValue: z
+    .number({ error: "Enter a deposit value." })
+    .min(1, "Use a deposit value above zero."),
+  holdMinutes: z
+    .number({ error: "Enter a hold duration." })
+    .int("Use whole minutes.")
+    .min(5, "Use at least 5 minutes.")
+    .max(120, "Use 120 minutes or fewer."),
+  taxRatePercent: z
+    .number({ error: "Enter a tax rate." })
+    .min(0, "Tax cannot be negative.")
+    .max(40, "Use 40% or less."),
+  cancellationPolicy: z
+    .string()
+    .trim()
+    .min(20, "Describe the cancellation policy in at least 20 characters."),
 });
 
 type SettingsFormValues = z.infer<typeof settingsSchema>;
@@ -62,6 +80,11 @@ function valuesFromSettings(settings: AppData["settings"]): SettingsFormValues {
     registrationReminderHours: settings.registrationReminderHours,
     checkOutReminderHours: settings.checkOutReminderHours,
     notifications: { ...settings.notifications },
+    depositPolicy: settings.depositPolicy,
+    depositValue: settings.depositValue,
+    holdMinutes: settings.holdMinutes,
+    taxRatePercent: settings.taxRatePercent,
+    cancellationPolicy: settings.cancellationPolicy,
   };
 }
 
@@ -262,6 +285,100 @@ export function SettingsView() {
               Frontend preferences never authorize access. Property release
               conditions, identity review, and arrival confirmation remain
               separate gates enforced by the future API.
+            </p>
+          </CardBody>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <CreditCard className="size-4 text-primary" aria-hidden />
+              Booking &amp; payments
+            </CardTitle>
+            <Badge tone="neutral">Public website</Badge>
+          </CardHeader>
+          <CardBody className="flex flex-col gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field
+                label="Deposit type"
+                htmlFor="settings-deposit-policy"
+                required
+                error={errors.depositPolicy?.message}
+              >
+                <Select
+                  id="settings-deposit-policy"
+                  invalid={Boolean(errors.depositPolicy)}
+                  {...register("depositPolicy")}
+                >
+                  <option value="percentage">Percentage of total</option>
+                  <option value="fixed">Fixed amount</option>
+                </Select>
+              </Field>
+              <Field
+                label="Deposit value"
+                htmlFor="settings-deposit-value"
+                required
+                error={errors.depositValue?.message}
+                hint="Percent for percentage deposits, pesos for fixed."
+              >
+                <Input
+                  id="settings-deposit-value"
+                  type="number"
+                  min={1}
+                  invalid={Boolean(errors.depositValue)}
+                  {...register("depositValue", { valueAsNumber: true })}
+                />
+              </Field>
+              <Field
+                label="Hold duration (minutes)"
+                htmlFor="settings-hold-minutes"
+                required
+                error={errors.holdMinutes?.message}
+                hint="Temporary inventory hold before payment."
+              >
+                <Input
+                  id="settings-hold-minutes"
+                  type="number"
+                  min={5}
+                  max={120}
+                  invalid={Boolean(errors.holdMinutes)}
+                  {...register("holdMinutes", { valueAsNumber: true })}
+                />
+              </Field>
+              <Field
+                label="Taxes & fees (%)"
+                htmlFor="settings-tax-rate"
+                required
+                error={errors.taxRatePercent?.message}
+                hint="Applied to the room subtotal for new bookings."
+              >
+                <Input
+                  id="settings-tax-rate"
+                  type="number"
+                  min={0}
+                  max={40}
+                  step={0.1}
+                  invalid={Boolean(errors.taxRatePercent)}
+                  {...register("taxRatePercent", { valueAsNumber: true })}
+                />
+              </Field>
+            </div>
+            <Field
+              label="Cancellation policy"
+              htmlFor="settings-cancellation-policy"
+              required
+              error={errors.cancellationPolicy?.message}
+            >
+              <Textarea
+                id="settings-cancellation-policy"
+                invalid={Boolean(errors.cancellationPolicy)}
+                {...register("cancellationPolicy")}
+              />
+            </Field>
+            <p className="rounded-control bg-canvas px-3 py-2.5 text-xs leading-5 text-muted">
+              These values apply to new public bookings only. Confirmed
+              reservations keep the pricing and payment snapshot taken at
+              booking time.
             </p>
           </CardBody>
         </Card>

@@ -1,0 +1,857 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  ArrowLeft,
+  CalendarDays,
+  ChevronRight,
+  CircleAlert,
+  CircleCheck,
+  Clock3,
+  CreditCard,
+  Landmark,
+  LockKeyhole,
+  ShieldCheck,
+  Sparkles,
+  Users,
+} from "lucide-react";
+import { useForm, useWatch } from "react-hook-form";
+import { z } from "zod";
+import { RoomTypeVisual } from "@/components/public/room-type-card";
+import { PricingSummary } from "@/components/public/pricing-summary";
+import { useMockData } from "@/components/providers/mock-data-provider";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonStyles } from "@/components/ui/button";
+import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Field } from "@/components/ui/field";
+import { Input, Select, Textarea } from "@/components/ui/input";
+import { PageSkeleton } from "@/components/ui/skeleton";
+import { formatCountdown, useHoldCountdown } from "@/hooks/use-hold-countdown";
+import { useToday } from "@/hooks/use-today";
+import { addDays, formatDate, formatDateTime } from "@/lib/dates";
+import { formatCurrency } from "@/lib/format";
+import {
+  depositIsAvailable,
+  calculateStayPricing,
+} from "@/services/booking/pricing";
+import { validateStayDates } from "@/services/booking/availability";
+import type { PaymentMethod, PaymentOption } from "@/types/domain";
+
+const checkoutSchema = z.object({
+  fullName: z
+    .string()
+    .trim()
+    .min(2, "Enter the lead guest's full name.")
+    .max(80, "Use 80 characters or fewer."),
+  email: z.string().trim().email("Enter a valid email address."),
+  phone: z
+    .string()
+    .trim()
+    .min(7, "Enter a contact number, including area code.")
+    .max(24, "Use 24 characters or fewer."),
+  address: z.string().trim().min(4, "Enter a street address."),
+  city: z.string().trim().min(2, "Enter a city or municipality."),
+  country: z.string().trim().min(2, "Enter a country."),
+  additionalGuests: z.string().max(400, "Keep this under 400 characters."),
+  specialRequests: z.string().max(600, "Keep this under 600 characters."),
+  paymentOption: z.enum(["full", "deposit"]),
+  method: z.enum(["GCash", "Maya", "Bank transfer", "Card", "Cash"]),
+});
+
+type CheckoutValues = z.infer<typeof checkoutSchema>;
+
+const paymentMethods: PaymentMethod[] = [
+  "GCash",
+  "Maya",
+  "Bank transfer",
+  "Card",
+  "Cash",
+];
+
+export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
+  const router = useRouter();
+  const params = useSearchParams();
+  const today = useToday();
+  const {
+    data,
+    ready,
+    beginBookingCheckout,
+    processBookingPayment,
+    releaseBookingHold,
+  } = useMockData();
+  const [createdAttemptId, setCreatedAttemptId] = useState<string | null>(null);
+  const [dismissedAttemptId, setDismissedAttemptId] = useState<string | null>(
+    null,
+  );
+  const [paymentError, setPaymentError] = useState("");
+  const [paying, setPaying] = useState<
+    "success" | "failure" | "cancelled" | null
+  >(null);
+  const payingRef = useRef(false);
+
+  const checkIn = params.get("checkIn") || (today ? addDays(today, 1) : "");
+  const checkOut = params.get("checkOut") || (today ? addDays(today, 3) : "");
+  const adults = Math.max(1, Number(params.get("adults") ?? 2) || 1);
+  const children = Math.max(0, Number(params.get("children") ?? 0) || 0);
+
+  const form = useForm<CheckoutValues>({
+    resolver: zodResolver(checkoutSchema),
+    defaultValues: {
+      fullName: "",
+      email: "",
+      phone: "",
+      address: "",
+      city: "",
+      country: "Philippines",
+      additionalGuests: "",
+      specialRequests: "",
+      paymentOption: "full",
+      method: "GCash",
+    },
+  });
+
+  const watchedPaymentOption = useWatch({
+    control: form.control,
+    name: "paymentOption",
+  });
+  const paymentOption: PaymentOption =
+    watchedPaymentOption === "deposit" ? "deposit" : "full";
+
+  const roomType = data.roomTypes.find((item) => item.id === roomTypeId);
+  const property = roomType
+    ? data.properties.find((item) => item.id === roomType.propertyId)
+    : undefined;
+  const validation = validateStayDates(checkIn, checkOut, today || undefined);
+
+  const resumableAttempt = data.bookingAttempts.find(
+    (attempt) =>
+      attempt.id !== dismissedAttemptId &&
+      attempt.status === "PENDING_PAYMENT" &&
+      attempt.roomTypeId === roomTypeId &&
+      attempt.checkIn === checkIn &&
+      attempt.checkOut === checkOut &&
+      attempt.adults === adults &&
+      attempt.children === children,
+  );
+  const attempt = createdAttemptId
+    ? data.bookingAttempts.find((item) => item.id === createdAttemptId)
+    : resumableAttempt;
+  const activeAttempt = attempt;
+  const hold = activeAttempt
+    ? data.bookingHolds.find((item) => item.id === activeAttempt.holdId)
+    : undefined;
+  const remainingSeconds = useHoldCountdown(hold?.expiresAt);
+  const holdExpired =
+    !hold ||
+    hold.status !== "active" ||
+    remainingSeconds <= 0 ||
+    activeAttempt?.status !== "PENDING_PAYMENT";
+
+  useEffect(() => {
+    if (!activeAttempt) {
+      return;
+    }
+    form.reset({
+      fullName: activeAttempt.guest.fullName,
+      email: activeAttempt.guest.email,
+      phone: activeAttempt.guest.phone,
+      address: activeAttempt.guest.address,
+      city: activeAttempt.guest.city,
+      country: activeAttempt.guest.country,
+      additionalGuests: activeAttempt.additionalGuests.join("\n"),
+      specialRequests: activeAttempt.specialRequests,
+      paymentOption: activeAttempt.paymentOption,
+      method: activeAttempt.method,
+    });
+  }, [activeAttempt, form]);
+
+  if (!ready || !today) {
+    return <PageSkeleton contentClassName="h-[680px]" />;
+  }
+
+  if (!roomType || !property) {
+    return (
+      <div className="mx-auto w-full max-w-3xl px-5 py-16 sm:px-8">
+        <Card>
+          <EmptyState
+            icon={<CircleAlert className="size-4" aria-hidden />}
+            title="Room type not found"
+            description="This room may no longer be sold, or the link may be incomplete."
+            action={
+              <Link
+                href="/search"
+                className={buttonStyles({ variant: "primary", size: "sm" })}
+              >
+                Check availability
+              </Link>
+            }
+          />
+        </Card>
+      </div>
+    );
+  }
+
+  if (!validation.valid) {
+    return (
+      <div className="mx-auto w-full max-w-3xl px-5 py-16 sm:px-8">
+        <Card>
+          <EmptyState
+            icon={<CalendarDays className="size-4" aria-hidden />}
+            title="Choose valid stay dates"
+            description={validation.message}
+            action={
+              <Link
+                href={`/search?property=${property.slug}`}
+                className={buttonStyles({ variant: "primary", size: "sm" })}
+              >
+                Pick your dates
+              </Link>
+            }
+          />
+        </Card>
+      </div>
+    );
+  }
+
+  const guestTotal = adults + children;
+  if (roomType.capacity < guestTotal) {
+    return (
+      <div className="mx-auto w-full max-w-3xl px-5 py-16 sm:px-8">
+        <Card>
+          <EmptyState
+            icon={<Users className="size-4" aria-hidden />}
+            title="This room is too small for your party"
+            description={`${roomType.name} sleeps up to ${roomType.capacity} guests. Search again for a larger room type.`}
+            action={
+              <Link
+                href="/search"
+                className={buttonStyles({ variant: "primary", size: "sm" })}
+              >
+                Search larger rooms
+              </Link>
+            }
+          />
+        </Card>
+      </div>
+    );
+  }
+
+  const livePricing = calculateStayPricing({
+    nightlyRate: roomType.baseRate,
+    checkIn,
+    checkOut,
+    settings: data.settings,
+    paymentOption,
+  });
+  const displayedPricing = activeAttempt?.pricing ?? livePricing;
+  const canChooseDeposit = depositIsAvailable(livePricing.total, data.settings);
+
+  const startOver = () => {
+    if (hold && hold.status === "active") {
+      releaseBookingHold(hold.id);
+    }
+    if (activeAttempt) {
+      setDismissedAttemptId(activeAttempt.id);
+    }
+    setCreatedAttemptId(null);
+    setPaymentError("");
+  };
+
+  const onSubmit = (values: CheckoutValues) => {
+    setPaymentError("");
+    const result = beginBookingCheckout({
+      roomTypeId,
+      checkIn,
+      checkOut,
+      adults,
+      children,
+      guest: {
+        fullName: values.fullName,
+        email: values.email,
+        phone: values.phone,
+        address: values.address,
+        city: values.city,
+        country: values.country,
+      },
+      additionalGuests: values.additionalGuests
+        .split("\n")
+        .map((name) => name.trim())
+        .filter(Boolean),
+      specialRequests: values.specialRequests.trim(),
+      paymentOption: values.paymentOption,
+      method: values.method,
+    });
+    if (!result.ok) {
+      setPaymentError(result.message);
+      return;
+    }
+    setCreatedAttemptId(result.attempt.id);
+  };
+
+  const pay = async (outcome: "success" | "failure" | "cancelled") => {
+    if (!activeAttempt || payingRef.current || holdExpired) {
+      return;
+    }
+    payingRef.current = true;
+    setPaying(outcome);
+    setPaymentError("");
+    try {
+      const result = await processBookingPayment(activeAttempt.id, outcome);
+      if (result.ok) {
+        router.push(`/booking/confirmation/${result.confirmationToken}`);
+        return;
+      }
+      setPaymentError(result.message);
+    } finally {
+      payingRef.current = false;
+      setPaying(null);
+    }
+  };
+
+  const searchBack = `/search?${new URLSearchParams({
+    property: property.slug,
+    checkIn,
+    checkOut,
+    adults: String(adults),
+    children: String(children),
+  }).toString()}`;
+
+  return (
+    <div className="mx-auto w-full max-w-7xl px-5 py-10 sm:px-8">
+      <Link
+        href={searchBack}
+        className="inline-flex items-center gap-1.5 text-xs font-medium text-muted transition-colors hover:text-primary"
+      >
+        <ArrowLeft className="size-3.5" aria-hidden /> Back to availability
+      </Link>
+
+      <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-[11px] font-semibold tracking-[0.16em] text-primary uppercase">
+            Secure checkout
+          </p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-[-0.04em] text-ink sm:text-4xl">
+            Complete your booking
+          </h1>
+          <p className="mt-2 text-sm text-muted">
+            {property.name} · {roomType.name}
+          </p>
+        </div>
+        <Badge tone="neutral">
+          <LockKeyhole className="size-3" aria-hidden /> Prototype checkout
+        </Badge>
+      </div>
+
+      <div className="mt-7 grid gap-6 lg:grid-cols-[1fr_380px] lg:items-start">
+        <div className="space-y-5">
+          <Card className="overflow-hidden">
+            <RoomTypeVisual
+              property={property}
+              roomType={roomType}
+              className="h-36"
+            />
+            <CardBody className="grid gap-3 text-xs text-muted sm:grid-cols-3">
+              <span className="flex items-center gap-2">
+                <CalendarDays className="size-4 text-primary" aria-hidden />
+                <span>
+                  <strong className="block text-ink">
+                    {formatDate(checkIn)} → {formatDate(checkOut)}
+                  </strong>
+                  {livePricing.nights}{" "}
+                  {livePricing.nights === 1 ? "night" : "nights"}
+                </span>
+              </span>
+              <span className="flex items-center gap-2">
+                <Users className="size-4 text-primary" aria-hidden />
+                <span>
+                  <strong className="block text-ink">
+                    {adults} {adults === 1 ? "adult" : "adults"}
+                    {children
+                      ? `, ${children} ${children === 1 ? "child" : "children"}`
+                      : ""}
+                  </strong>
+                  Sleeps up to {roomType.capacity}
+                </span>
+              </span>
+              <span className="flex items-center gap-2">
+                <CreditCard className="size-4 text-primary" aria-hidden />
+                <span>
+                  <strong className="block text-ink">
+                    {formatCurrency(displayedPricing.dueNow)} due now
+                  </strong>
+                  {formatCurrency(displayedPricing.remainingBalance)} later
+                </span>
+              </span>
+            </CardBody>
+          </Card>
+
+          {paymentError ? (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-card border border-danger/25 bg-danger/8 p-4 text-xs leading-5 text-danger"
+            >
+              <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+              {paymentError}
+            </div>
+          ) : null}
+
+          {!activeAttempt ? (
+            <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
+              <div className="space-y-5">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Guest details</CardTitle>
+                    <Badge tone="neutral">Lead guest</Badge>
+                  </CardHeader>
+                  <CardBody className="grid gap-4 sm:grid-cols-2">
+                    <Field
+                      label="Full name"
+                      htmlFor="checkout-name"
+                      required
+                      error={form.formState.errors.fullName?.message}
+                      className="sm:col-span-2"
+                    >
+                      <Input
+                        id="checkout-name"
+                        autoComplete="name"
+                        placeholder="As shown on your ID"
+                        invalid={Boolean(form.formState.errors.fullName)}
+                        {...form.register("fullName")}
+                      />
+                    </Field>
+                    <Field
+                      label="Email address"
+                      htmlFor="checkout-email"
+                      required
+                      error={form.formState.errors.email?.message}
+                      hint="Your confirmation and guest portal link go here."
+                    >
+                      <Input
+                        id="checkout-email"
+                        type="email"
+                        autoComplete="email"
+                        placeholder="you@example.com"
+                        invalid={Boolean(form.formState.errors.email)}
+                        {...form.register("email")}
+                      />
+                    </Field>
+                    <Field
+                      label="Mobile number"
+                      htmlFor="checkout-phone"
+                      required
+                      error={form.formState.errors.phone?.message}
+                    >
+                      <Input
+                        id="checkout-phone"
+                        type="tel"
+                        autoComplete="tel"
+                        placeholder="+63 917 000 0000"
+                        invalid={Boolean(form.formState.errors.phone)}
+                        {...form.register("phone")}
+                      />
+                    </Field>
+                    <Field
+                      label="Street address"
+                      htmlFor="checkout-address"
+                      required
+                      error={form.formState.errors.address?.message}
+                      className="sm:col-span-2"
+                    >
+                      <Input
+                        id="checkout-address"
+                        autoComplete="street-address"
+                        placeholder="House, street, barangay"
+                        invalid={Boolean(form.formState.errors.address)}
+                        {...form.register("address")}
+                      />
+                    </Field>
+                    <Field
+                      label="City / municipality"
+                      htmlFor="checkout-city"
+                      required
+                      error={form.formState.errors.city?.message}
+                    >
+                      <Input
+                        id="checkout-city"
+                        autoComplete="address-level2"
+                        placeholder="Makati"
+                        invalid={Boolean(form.formState.errors.city)}
+                        {...form.register("city")}
+                      />
+                    </Field>
+                    <Field
+                      label="Country"
+                      htmlFor="checkout-country"
+                      required
+                      error={form.formState.errors.country?.message}
+                    >
+                      <Input
+                        id="checkout-country"
+                        autoComplete="country-name"
+                        invalid={Boolean(form.formState.errors.country)}
+                        {...form.register("country")}
+                      />
+                    </Field>
+                    <Field
+                      label="Additional guest names"
+                      htmlFor="checkout-additional"
+                      error={form.formState.errors.additionalGuests?.message}
+                      hint="One name per line. Optional."
+                      className="sm:col-span-2"
+                    >
+                      <Textarea
+                        id="checkout-additional"
+                        rows={2}
+                        placeholder={"Jamie Santos\nAlex Cruz"}
+                        invalid={Boolean(
+                          form.formState.errors.additionalGuests,
+                        )}
+                        {...form.register("additionalGuests")}
+                      />
+                    </Field>
+                    <Field
+                      label="Special requests"
+                      htmlFor="checkout-requests"
+                      error={form.formState.errors.specialRequests?.message}
+                      hint="We will pass this to the property team. Requests are not guaranteed."
+                      className="sm:col-span-2"
+                    >
+                      <Textarea
+                        id="checkout-requests"
+                        placeholder="Late arrival, cot, quiet room…"
+                        invalid={Boolean(form.formState.errors.specialRequests)}
+                        {...form.register("specialRequests")}
+                      />
+                    </Field>
+                  </CardBody>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Payment option</CardTitle>
+                    <Badge tone="primary">
+                      <ShieldCheck className="size-3" aria-hidden /> Simulated
+                    </Badge>
+                  </CardHeader>
+                  <CardBody className="space-y-4">
+                    <fieldset className="grid gap-3 sm:grid-cols-2">
+                      <legend className="sr-only">Payment option</legend>
+                      <label
+                        className={`flex cursor-pointer flex-col gap-2 rounded-card border p-4 transition-colors ${
+                          paymentOption === "full"
+                            ? "border-primary bg-primary/5"
+                            : "border-line hover:bg-canvas"
+                        }`}
+                      >
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="flex items-center gap-2 text-sm font-semibold text-ink">
+                            <input
+                              type="radio"
+                              value="full"
+                              className="accent-primary"
+                              {...form.register("paymentOption")}
+                            />
+                            Pay in full
+                          </span>
+                          <Sparkles
+                            className="size-4 text-primary"
+                            aria-hidden
+                          />
+                        </span>
+                        <span className="text-xs leading-5 text-muted">
+                          {formatCurrency(livePricing.total)} now. Nothing else
+                          to pay at the property.
+                        </span>
+                      </label>
+                      <label
+                        className={`flex cursor-pointer flex-col gap-2 rounded-card border p-4 transition-colors ${
+                          paymentOption === "deposit"
+                            ? "border-primary bg-primary/5"
+                            : "border-line hover:bg-canvas"
+                        } ${canChooseDeposit ? "" : "cursor-not-allowed opacity-60"}`}
+                      >
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="flex items-center gap-2 text-sm font-semibold text-ink">
+                            <input
+                              type="radio"
+                              value="deposit"
+                              className="accent-primary"
+                              disabled={!canChooseDeposit}
+                              {...form.register("paymentOption")}
+                            />
+                            Pay a deposit
+                          </span>
+                          <Landmark
+                            className="size-4 text-primary"
+                            aria-hidden
+                          />
+                        </span>
+                        <span className="text-xs leading-5 text-muted">
+                          {formatCurrency(livePricing.depositAmount)} now,{" "}
+                          {formatCurrency(livePricing.remainingBalance)} later.
+                          {canChooseDeposit
+                            ? ` ${data.settings.depositValue}${data.settings.depositPolicy === "percentage" ? "%" : " PHP"} deposit policy.`
+                            : " A deposit is not available for this stay."}
+                        </span>
+                      </label>
+                    </fieldset>
+                    <Field
+                      label="Payment method"
+                      htmlFor="checkout-method"
+                      required
+                      error={form.formState.errors.method?.message}
+                      hint="Mock payment methods only. No card details are collected."
+                    >
+                      <Select
+                        id="checkout-method"
+                        invalid={Boolean(form.formState.errors.method)}
+                        {...form.register("method")}
+                      >
+                        {paymentMethods.map((method) => (
+                          <option key={method} value={method}>
+                            {method}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                    <Button type="submit" variant="primary" size="lg" fullWidth>
+                      Continue to payment
+                      <ChevronRight className="size-4" aria-hidden />
+                    </Button>
+                    <p className="text-center text-[11px] leading-5 text-muted">
+                      This creates a temporary hold on the room for{" "}
+                      {data.settings.holdMinutes} minutes while you pay.
+                    </p>
+                  </CardBody>
+                </Card>
+              </div>
+            </form>
+          ) : (
+            <div className="space-y-5">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Guest details</CardTitle>
+                  <Button variant="ghost" size="sm" onClick={startOver}>
+                    Start over
+                  </Button>
+                </CardHeader>
+                <CardBody className="grid gap-3 text-xs leading-5 text-muted sm:grid-cols-2">
+                  <p>
+                    <span className="block text-[10px] tracking-[0.1em] uppercase">
+                      Lead guest
+                    </span>
+                    <span className="text-ink">
+                      {activeAttempt.guest.fullName}
+                    </span>
+                  </p>
+                  <p>
+                    <span className="block text-[10px] tracking-[0.1em] uppercase">
+                      Contact
+                    </span>
+                    <span className="text-ink">
+                      {activeAttempt.guest.email} · {activeAttempt.guest.phone}
+                    </span>
+                  </p>
+                  <p className="sm:col-span-2">
+                    <span className="block text-[10px] tracking-[0.1em] uppercase">
+                      Address
+                    </span>
+                    <span className="text-ink">
+                      {activeAttempt.guest.address}, {activeAttempt.guest.city},{" "}
+                      {activeAttempt.guest.country}
+                    </span>
+                  </p>
+                  {activeAttempt.additionalGuests.length ? (
+                    <p className="sm:col-span-2">
+                      <span className="block text-[10px] tracking-[0.1em] uppercase">
+                        Additional guests
+                      </span>
+                      <span className="text-ink">
+                        {activeAttempt.additionalGuests.join(", ")}
+                      </span>
+                    </p>
+                  ) : null}
+                  {activeAttempt.specialRequests ? (
+                    <p className="sm:col-span-2">
+                      <span className="block text-[10px] tracking-[0.1em] uppercase">
+                        Special requests
+                      </span>
+                      <span className="text-ink">
+                        {activeAttempt.specialRequests}
+                      </span>
+                    </p>
+                  ) : null}
+                </CardBody>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Payment</CardTitle>
+                  <Badge tone={holdExpired ? "danger" : "success"}>
+                    <Clock3 className="size-3" aria-hidden />
+                    {holdExpired
+                      ? "Hold expired"
+                      : `${formatCountdown(remainingSeconds)} remaining`}
+                  </Badge>
+                </CardHeader>
+                <CardBody className="space-y-4">
+                  <div
+                    className={`rounded-card border p-4 ${
+                      holdExpired
+                        ? "border-danger/25 bg-danger/6"
+                        : "border-line bg-canvas/60"
+                    }`}
+                    role="timer"
+                    aria-label="Room hold countdown"
+                  >
+                    <p className="flex items-center gap-2 text-sm font-semibold text-ink">
+                      {holdExpired ? (
+                        <CircleAlert
+                          className="size-4 text-danger"
+                          aria-hidden
+                        />
+                      ) : (
+                        <CircleCheck
+                          className="size-4 text-success"
+                          aria-hidden
+                        />
+                      )}
+                      {holdExpired
+                        ? "Your room hold has expired"
+                        : "Your room is held while you pay"}
+                    </p>
+                    <p className="mt-1 text-xs leading-5 text-muted">
+                      {holdExpired
+                        ? "No payment has been taken for this session. Start again to check the room and create a fresh hold."
+                        : `Held until ${hold ? formatDateTime(hold.expiresAt) : "—"}. Complete the simulated payment before the timer ends.`}
+                    </p>
+                  </div>
+
+                  <div className="grid gap-3 rounded-card border border-line p-4 text-sm">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-muted">Payment method</span>
+                      <span className="font-medium text-ink">
+                        {activeAttempt.method}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-muted">
+                        {activeAttempt.paymentOption === "deposit"
+                          ? "Deposit due now"
+                          : "Total due now"}
+                      </span>
+                      <span className="text-lg font-semibold text-ink">
+                        {formatCurrency(activeAttempt.pricing.dueNow)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 text-xs">
+                      <span className="text-muted">Remaining balance</span>
+                      <span className="text-ink">
+                        {formatCurrency(activeAttempt.pricing.remainingBalance)}
+                      </span>
+                    </div>
+                  </div>
+
+                  {holdExpired ? (
+                    <Button
+                      variant="primary"
+                      size="lg"
+                      fullWidth
+                      onClick={startOver}
+                    >
+                      Start a new booking
+                    </Button>
+                  ) : (
+                    <>
+                      <Button
+                        variant="primary"
+                        size="lg"
+                        fullWidth
+                        loading={paying === "success"}
+                        disabled={paying !== null}
+                        onClick={() => pay("success")}
+                      >
+                        Pay {formatCurrency(activeAttempt.pricing.dueNow)}
+                      </Button>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        <Button
+                          variant="secondary"
+                          loading={paying === "failure"}
+                          disabled={paying !== null}
+                          onClick={() => pay("failure")}
+                        >
+                          Simulate decline
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          loading={paying === "cancelled"}
+                          disabled={paying !== null}
+                          onClick={() => pay("cancelled")}
+                        >
+                          Cancel payment
+                        </Button>
+                      </div>
+                    </>
+                  )}
+
+                  <p className="rounded-control bg-canvas px-3 py-2.5 text-[11px] leading-5 text-muted">
+                    Prototype payment only. No card details are collected and no
+                    real money moves. A confirmed booking is created only after
+                    the simulated payment succeeds.
+                  </p>
+                </CardBody>
+              </Card>
+            </div>
+          )}
+        </div>
+
+        <aside className="space-y-4 lg:sticky lg:top-24">
+          <Card>
+            <CardHeader>
+              <CardTitle>Price summary</CardTitle>
+              <Badge tone="neutral">
+                {displayedPricing.nights}{" "}
+                {displayedPricing.nights === 1 ? "night" : "nights"}
+              </Badge>
+            </CardHeader>
+            <CardBody className="space-y-4">
+              <div>
+                <p className="text-sm font-semibold text-ink">
+                  {roomType.name}
+                </p>
+                <p className="mt-0.5 text-xs text-muted">
+                  {property.name} · {property.city}
+                </p>
+                <p className="mt-2 text-[11px] text-muted">
+                  {formatDate(checkIn)} → {formatDate(checkOut)} · {adults}{" "}
+                  {adults === 1 ? "adult" : "adults"}
+                  {children ? `, ${children} children` : ""}
+                </p>
+              </div>
+              <div className="border-t border-line pt-4">
+                <PricingSummary pricing={displayedPricing} />
+              </div>
+              <p className="text-[11px] leading-5 text-muted">
+                {data.settings.cancellationPolicy}
+              </p>
+            </CardBody>
+          </Card>
+          <div className="rounded-card border border-line bg-surface/60 p-4 text-[11px] leading-5 text-muted">
+            <p className="flex items-center gap-1.5 font-semibold text-ink">
+              <ShieldCheck className="size-3.5 text-success" aria-hidden />
+              Instant confirmation
+            </p>
+            <p className="mt-1.5">
+              After payment succeeds you will receive a booking reference and a
+              private guest portal link for arrival details and self check-in.
+            </p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}
