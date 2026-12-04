@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Clock3, QrCode, ShieldCheck } from "lucide-react";
 import { BookingLookupForm } from "@/components/guest/booking-lookup-form";
-import { GuestHero } from "@/components/guest/guest-hero";
+import { GuestLinkList } from "@/components/guest/guest-link-list";
+import { GuestContainer } from "@/components/layout/guest/guest-container";
+import { GuestPageHeading } from "@/components/layout/guest/guest-page-heading";
 import { Card } from "@/components/ui/card";
 import { demoTokens } from "@/services/mock/seed";
 
@@ -12,8 +14,8 @@ export const metadata: Metadata = {
 
 export default function CheckInStartPage() {
   return (
-    <div className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8 sm:py-16">
-      <GuestHero
+    <GuestContainer className="py-10 sm:py-16">
+      <GuestPageHeading
         eyebrow="Self check-in"
         title="Welcome. Let's get you settled in."
         description="Register before you arrive, or complete the same short form at the property. It takes about four minutes."
@@ -64,22 +66,19 @@ export default function CheckInStartPage() {
               Use these prototype links to explore the workflow. Real tokens are
               unique, unguessable, and revocable by the server.
             </p>
-            <div className="mt-4 divide-y divide-line">
-              {demoTokens.slice(0, 4).map((item) => (
-                <Link
-                  key={item.token}
-                  href={`/check-in/${item.token}`}
-                  className="flex items-center justify-between gap-3 py-2.5 text-xs transition-colors hover:text-primary"
-                >
-                  <span className="font-mono text-muted">{item.code}</span>
-                  <span className="font-medium text-ink">{item.guestName}</span>
-                  <ArrowRight className="size-3.5 text-muted" aria-hidden />
-                </Link>
-              ))}
+            <div className="mt-4">
+              <GuestLinkList
+                items={demoTokens.slice(0, 4).map((item) => ({
+                  id: item.token,
+                  code: item.code,
+                  name: item.guestName,
+                  href: `/check-in/${item.token}`,
+                }))}
+              />
             </div>
           </Card>
         </div>
       </div>
-    </div>
+    </GuestContainer>
   );
 }

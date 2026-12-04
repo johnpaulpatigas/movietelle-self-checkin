@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, LogOut, ShieldCheck } from "lucide-react";
+import { LogOut, ShieldCheck } from "lucide-react";
 import { BookingLookupForm } from "@/components/guest/booking-lookup-form";
-import { GuestHero } from "@/components/guest/guest-hero";
+import { GuestLinkList } from "@/components/guest/guest-link-list";
+import { GuestContainer } from "@/components/layout/guest/guest-container";
+import { GuestPageHeading } from "@/components/layout/guest/guest-page-heading";
 import { buttonStyles } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { demoTokens } from "@/services/mock/seed";
@@ -17,8 +19,8 @@ export default function CheckOutStartPage() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-5 py-10 sm:px-8 sm:py-16">
-      <GuestHero
+    <GuestContainer width="compact" className="py-10 sm:py-16">
+      <GuestPageHeading
         eyebrow="Self check-out"
         title="Check out in a couple of minutes."
         description="Find your booking, confirm your departure, and let the team know everything is in order."
@@ -46,23 +48,16 @@ export default function CheckOutStartPage() {
           <p className="mt-2 text-xs leading-5 text-muted">
             These prototype links simulate a guest who has already checked in.
           </p>
-          <div className="mt-4 divide-y divide-line">
-            {departures.slice(0, 4).map((item) => (
-              <Link
-                key={item.token}
-                href={`/check-out/${item.token}`}
-                className="flex items-center justify-between gap-3 py-2.5 text-xs transition-colors hover:text-primary"
-              >
-                <span className="font-mono text-muted">{item.code}</span>
-                <span className="font-medium text-ink">{item.guestName}</span>
-                <ArrowRight className="size-3.5 text-muted" aria-hidden />
-              </Link>
-            ))}
-            {departures.length === 0 ? (
-              <p className="py-4 text-xs text-muted">
-                No demo departures available right now.
-              </p>
-            ) : null}
+          <div className="mt-4">
+            <GuestLinkList
+              items={departures.map((item) => ({
+                id: item.token,
+                code: item.code,
+                name: item.guestName,
+                href: `/check-out/${item.token}`,
+              }))}
+              emptyMessage="No demo departures available right now."
+            />
           </div>
           <Link
             href="/check-in"
@@ -72,6 +67,6 @@ export default function CheckOutStartPage() {
           </Link>
         </Card>
       </div>
-    </div>
+    </GuestContainer>
   );
 }

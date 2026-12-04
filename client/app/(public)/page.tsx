@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { BookingSearchForm } from "@/components/public/booking-search-form";
 import { PropertyCard } from "@/components/public/property-card";
+import { PublicContainer } from "@/components/layout/public/public-container";
 import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
 import { createSeedData } from "@/services/mock/seed";
@@ -29,7 +30,10 @@ export default function HomePage() {
     <>
       <section className="relative overflow-hidden border-b border-line">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_12%,#e6ebe1_0,transparent_42%),radial-gradient(circle_at_90%_80%,#efe7d8_0,transparent_45%)]" />
-        <div className="relative mx-auto grid w-full max-w-7xl gap-10 px-5 pt-14 pb-16 sm:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:pt-20 lg:pb-24">
+        <PublicContainer
+          padding={false}
+          className="relative grid gap-10 pt-14 pb-16 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:pt-20 lg:pb-24"
+        >
           <div>
             <Badge tone="primary" className="mb-5">
               <Sparkles className="size-3" aria-hidden />
@@ -84,54 +88,59 @@ export default function HomePage() {
               </p>
             </div>
           </div>
-        </div>
+        </PublicContainer>
       </section>
 
-      <section className="mx-auto w-full max-w-7xl px-5 py-16 sm:px-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-[11px] font-semibold tracking-[0.16em] text-primary uppercase">
-              Our properties
-            </p>
-            <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-ink sm:text-3xl">
-              A small collection, thoughtfully kept
-            </h2>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
-              City residences, island rooms, and a cool hillside retreat — each
-              with its own character and a team ready to welcome you.
-            </p>
+      <section>
+        <PublicContainer padding={false} className="py-16">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-[11px] font-semibold tracking-[0.16em] text-primary uppercase">
+                Our properties
+              </p>
+              <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-ink sm:text-3xl">
+                A small collection, thoughtfully kept
+              </h2>
+              <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
+                City residences, island rooms, and a cool hillside retreat —
+                each with its own character and a team ready to welcome you.
+              </p>
+            </div>
+            <Link
+              href="/properties"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+            >
+              All properties <ArrowRight className="size-4" aria-hidden />
+            </Link>
           </div>
-          <Link
-            href="/properties"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
-          >
-            All properties <ArrowRight className="size-4" aria-hidden />
-          </Link>
-        </div>
 
-        <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {featured.map((property) => (
-            <PropertyCard
-              key={property.id}
-              property={property}
-              startingRate={startingRate(property.id)}
-              roomTypeCount={
-                new Set(
-                  data.rooms
-                    .filter((room) => room.propertyId === property.id)
-                    .map((room) => room.type),
-                ).size
-              }
-            />
-          ))}
-        </div>
+          <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {featured.map((property) => (
+              <PropertyCard
+                key={property.id}
+                property={property}
+                startingRate={startingRate(property.id)}
+                roomTypeCount={
+                  new Set(
+                    data.rooms
+                      .filter((room) => room.propertyId === property.id)
+                      .map((room) => room.type),
+                  ).size
+                }
+              />
+            ))}
+          </div>
+        </PublicContainer>
       </section>
 
       <section
         id="why-book-direct"
         className="border-y border-line bg-surface/60"
       >
-        <div className="mx-auto grid w-full max-w-7xl gap-8 px-5 py-16 sm:px-8 lg:grid-cols-[0.85fr_1.15fr]">
+        <PublicContainer
+          padding={false}
+          className="grid gap-8 py-16 lg:grid-cols-[0.85fr_1.15fr]"
+        >
           <div>
             <p className="text-[11px] font-semibold tracking-[0.16em] text-primary uppercase">
               Why book direct
@@ -184,43 +193,45 @@ export default function HomePage() {
               );
             })}
           </div>
-        </div>
+        </PublicContainer>
       </section>
 
-      <section className="mx-auto w-full max-w-7xl px-5 py-16 sm:px-8">
-        <div className="overflow-hidden rounded-card bg-primary px-6 py-10 text-white sm:px-10 sm:py-12">
-          <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-            <div>
-              <p className="text-[11px] font-semibold tracking-[0.16em] text-white/55 uppercase">
-                Ready when you are
-              </p>
-              <h2 className="mt-2 max-w-xl text-2xl font-semibold tracking-[-0.03em] sm:text-3xl">
-                Find your dates. We&apos;ll take care of the rest.
-              </h2>
-              <p className="mt-2 max-w-lg text-sm leading-6 text-white/70">
-                Compare room types across the collection and book in a few
-                minutes. Full payment and deposit options are available.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <Link
-                href="/search"
-                className={buttonStyles({
-                  variant: "secondary",
-                  size: "lg",
-                })}
-              >
-                Check availability
-              </Link>
-              <Link
-                href="/check-in"
-                className="inline-flex h-11 items-center justify-center rounded-control border border-white/30 px-5 text-sm font-medium text-white transition-colors hover:bg-white/10"
-              >
-                I have a booking
-              </Link>
+      <section>
+        <PublicContainer padding={false} className="py-16">
+          <div className="overflow-hidden rounded-card bg-primary px-6 py-10 text-white sm:px-10 sm:py-12">
+            <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+              <div>
+                <p className="text-[11px] font-semibold tracking-[0.16em] text-white/55 uppercase">
+                  Ready when you are
+                </p>
+                <h2 className="mt-2 max-w-xl text-2xl font-semibold tracking-[-0.03em] sm:text-3xl">
+                  Find your dates. We&apos;ll take care of the rest.
+                </h2>
+                <p className="mt-2 max-w-lg text-sm leading-6 text-white/70">
+                  Compare room types across the collection and book in a few
+                  minutes. Full payment and deposit options are available.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <Link
+                  href="/search"
+                  className={buttonStyles({
+                    variant: "secondary",
+                    size: "lg",
+                  })}
+                >
+                  Check availability
+                </Link>
+                <Link
+                  href="/check-in"
+                  className="inline-flex h-11 items-center justify-center rounded-control border border-white/30 px-5 text-sm font-medium text-white transition-colors hover:bg-white/10"
+                >
+                  I have a booking
+                </Link>
+              </div>
             </div>
           </div>
-        </div>
+        </PublicContainer>
       </section>
     </>
   );

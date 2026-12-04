@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { PropertyQrLanding } from "@/components/guest/property-qr-landing";
 import { Skeleton } from "@/components/ui/skeleton";
+import { GuestContainer } from "@/components/layout/guest/guest-container";
 
 export const metadata: Metadata = {
   title: "Property QR",
@@ -24,9 +25,9 @@ export default function PropertyQrPage({
   return (
     <Suspense
       fallback={
-        <div className="mx-auto h-96 max-w-4xl px-5 py-12">
-          <Skeleton className="h-full rounded-card bg-surface" />
-        </div>
+        <GuestContainer width="compact" className="py-12">
+          <Skeleton className="h-96 rounded-card bg-surface" />
+        </GuestContainer>
       }
     >
       <QrContent params={params} />
