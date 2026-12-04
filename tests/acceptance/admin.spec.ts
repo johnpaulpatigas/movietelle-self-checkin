@@ -20,6 +20,18 @@ async function inspect(page: Page, code: string) {
   await expect(page.getByRole("dialog")).toBeVisible();
 }
 
+function monthName(offset: number): string {
+  const manilaNow = new Date(
+    new Date().toLocaleString("en-US", { timeZone: "Asia/Manila" }),
+  );
+  manilaNow.setDate(1);
+  manilaNow.setMonth(manilaNow.getMonth() + offset);
+  return new Intl.DateTimeFormat("en-PH", {
+    month: "long",
+    year: "numeric",
+  }).format(manilaNow);
+}
+
 test.describe("administrator workspace", () => {
   test("dashboard renders metrics, chart, arrivals and a scoped operations queue", async ({
     page,
@@ -199,7 +211,7 @@ test.describe("administrator workspace", () => {
   }) => {
     await page.goto("/calendar");
     await expect(
-      page.getByRole("heading", { name: /November 2026/ }),
+      page.getByRole("heading", { name: new RegExp(monthName(0)) }),
     ).toBeVisible();
     await expect(
       page.getByText(/MTL-48291 and MTL-48307 overlap/),
@@ -207,11 +219,11 @@ test.describe("administrator workspace", () => {
     await screenshot(page, `calendar-${test.info().project.name}`);
     await page.getByRole("button", { name: "Next month" }).click();
     await expect(
-      page.getByRole("heading", { name: /December 2026/ }),
+      page.getByRole("heading", { name: new RegExp(monthName(1)) }),
     ).toBeVisible();
     await page.getByRole("button", { name: "Today" }).click();
     await expect(
-      page.getByRole("heading", { name: /November 2026/ }),
+      page.getByRole("heading", { name: new RegExp(monthName(0)) }),
     ).toBeVisible();
     await page.getByRole("button", { name: /^29\b/ }).first().click();
     await expect(page.getByRole("dialog")).toBeVisible();

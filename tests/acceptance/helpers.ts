@@ -82,6 +82,7 @@ export async function openGlobalSearch(page: Page) {
 }
 
 export async function screenshot(page: Page, name: string) {
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({
     path: `artifacts/screenshots/${name}.png`,
     fullPage: true,

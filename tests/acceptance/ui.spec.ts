@@ -18,14 +18,19 @@ const ADMIN_ROUTES = [
   "/payments",
   "/settings",
 ];
-const GUEST_ROUTES = [
+const PUBLIC_ROUTES = [
   "/",
+  "/properties",
+  "/properties/the-fern-residences",
+  "/search",
+  "/booking/confirmation/not-a-token",
   "/check-in",
   "/check-in/mv-d530f8a61c47",
   "/check-out",
   "/check-out/mv-e917c3b5a08d",
   "/qr/prop-bgc",
 ];
+const ALL_ROUTES = [...ADMIN_ROUTES, ...PUBLIC_ROUTES];
 
 test.describe("shared interactions and responsive layout", () => {
   test("dialog traps focus, closes on Escape, and restores focus", async ({
@@ -131,7 +136,7 @@ test.describe("shared interactions and responsive layout", () => {
   for (const width of [1440, 768, 390, 320]) {
     test(`no horizontal document overflow at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
-      for (const route of [...ADMIN_ROUTES, ...GUEST_ROUTES]) {
+      for (const route of ALL_ROUTES) {
         await page.goto(route);
         await expect(page.locator("main")).toBeVisible();
         const sizes = await page.evaluate(() => ({
@@ -149,7 +154,7 @@ test.describe("shared interactions and responsive layout", () => {
 
   test("all routes load without console errors", async ({ page }) => {
     const errors = watchConsole(page);
-    for (const route of [...ADMIN_ROUTES, ...GUEST_ROUTES]) {
+    for (const route of ALL_ROUTES) {
       await page.goto(route);
       await expect(page.locator("main")).toBeVisible();
     }
